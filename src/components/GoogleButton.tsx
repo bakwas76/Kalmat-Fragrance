@@ -20,7 +20,7 @@ export default function GoogleButton() {
     <button
       onClick={onClick}
       disabled={loading}
-      className="flex w-full items-center justify-center gap-3 border border-line bg-white py-4 text-sm font-light text-charcoal transition-all duration-300 hover:border-gold hover:bg-ivory-2 disabled:opacity-50"
+      className="flex w-full items-center justify-center gap-3 border border-line bg-bg-card py-4 text-sm font-light text-charcoal transition-all duration-300 hover:border-gold hover:bg-ivory-2 disabled:opacity-50"
     >
       {loading ? (
         <Loader2 size={18} className="animate-spin text-gold" />

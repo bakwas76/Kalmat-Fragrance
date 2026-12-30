@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -103,24 +104,18 @@ export default function TrackOrder() {
     <>
       <Seo title="Track Order" />
 
-      <section className="kx-container w-full max-w-full overflow-x-hidden py-12 lg:py-16">
-        <p className="kx-eyebrow">Order Tracking</p>
+      <PageIntro eyebrow="Order Tracking" title="Track Your Order" variant="center" />
 
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">
-          Track Your Order
-        </h1>
-
-        <div className="kx-gold-line mt-5" />
-
+      <section className="kx-container w-full max-w-full overflow-x-hidden pb-16">
         {/* Search */}
-        <div className="mx-auto mt-12 w-full max-w-lg">
+        <div className="mx-auto w-full max-w-lg">
           <form
             onSubmit={onSearch}
-            className="border border-line bg-white p-6 sm:p-8"
+            className="border border-line bg-bg-card p-6 sm:p-8"
           >
             <div className="space-y-5">
-              <div>
-                <p className="kx-field-label">Order Number</p>
+              <label className="block">
+                <span className="kx-field-label block">Order Number</span>
 
                 <input
                   value={orderNumber}
@@ -128,10 +123,10 @@ export default function TrackOrder() {
                   className="kx-input w-full max-w-full"
                   placeholder="e.g. KLM-ABCDE1234"
                 />
-              </div>
+              </label>
 
-              <div>
-                <p className="kx-field-label">Email Address</p>
+              <label className="block">
+                <span className="kx-field-label block">Email Address</span>
 
                 <input
                   type="email"
@@ -140,7 +135,7 @@ export default function TrackOrder() {
                   className="kx-input w-full max-w-full"
                   placeholder="The email used at checkout"
                 />
-              </div>
+              </label>
 
               <button
                 type="submit"
@@ -171,7 +166,7 @@ export default function TrackOrder() {
             transition={{ duration: 0.6 }}
             className="mx-auto mt-10 w-full max-w-2xl"
           >
-            <div className="w-full max-w-full overflow-hidden border border-line bg-white p-5 sm:p-8">
+            <div className="w-full max-w-full overflow-hidden border border-line bg-bg-card p-5 sm:p-8">
               {/* Header */}
               <div className="flex flex-col gap-4 border-b border-line-soft pb-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
@@ -235,7 +230,7 @@ export default function TrackOrder() {
                             className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-all duration-300 sm:h-10 sm:w-10 ${
                               isActive
                                 ? 'border-gold bg-gold text-ivory'
-                                : 'border-line bg-white text-ink-mute'
+                                : 'border-line bg-bg-card text-ink-mute'
                             }`}
                           >
                             {isCompleted ? (

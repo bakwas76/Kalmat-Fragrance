@@ -243,7 +243,7 @@ export default function Collections() {
 
         <button
           onClick={openAdd}
-          className="btn-solid flex items-center gap-2"
+          className="btn-gold flex items-center gap-2"
         >
           <Plus size={16} />
           Add Collection
@@ -575,7 +575,7 @@ export default function Collections() {
               <button
                 onClick={saveCollection}
                 disabled={saving || uploading}
-                className="btn-solid flex-1 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-gold flex-1 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {saving
                   ? 'Saving...'

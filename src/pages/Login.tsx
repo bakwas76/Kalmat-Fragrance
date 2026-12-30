@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { gsap, useMotion } from '../lib/motion';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -6,7 +8,6 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import GoogleButton from '@/components/GoogleButton';
-import BrandMark from '@/components/BrandMark';
 import Seo from '@/components/Seo';
 
 export default function Login() {
@@ -35,13 +36,12 @@ export default function Login() {
     <AuthSplit>
       <Seo title="Sign In" />
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mx-auto w-full max-w-sm">
-        <BrandMark size="compact" className="mb-10" />
         <p className="kx-eyebrow">Welcome Back</p>
-        <h1 className="mt-3 font-display text-4xl font-light text-charcoal">Sign In</h1>
+        <h1 className="kx-title kx-title-card mt-3 text-charcoal">Sign In</h1>
         <div className="kx-gold-line mt-5" />
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
-          <div><p className="kx-field-label">Email</p><div className="relative"><Mail size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="kx-input pl-7" placeholder="you@email.com" /></div></div>
-          <div><p className="kx-field-label">Password</p><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="kx-input pl-7" placeholder="••••••••" /></div></div>
+          <label className="block"><span className="kx-field-label block">Email</span><div className="relative"><Mail size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="kx-input pl-7" placeholder="you@email.com" /></div></label>
+          <label className="block"><span className="kx-field-label block">Password</span><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="kx-input pl-7" placeholder="••••••••" /></div></label>
           <div className="flex justify-end"><Link to="/forgot-password" className="text-xs text-ink-mute hover:text-gold-deep">Forgot password?</Link></div>
           <button type="submit" disabled={busy} className="kx-btn-solid w-full">{busy ? <Loader2 size={14} className="animate-spin" /> : <>Sign In <ArrowRight size={14} /></>}</button>
         </form>
@@ -54,23 +54,19 @@ export default function Login() {
 }
 
 export function AuthSplit({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useMotion(ref, () => {
+    gsap.from('[data-auth-arch]', { clipPath: 'inset(100% 0 0 0)', duration: 1.2, ease: 'power4.inOut' });
+    gsap.fromTo('[data-auth-img]', { scale: 1.25 }, { scale: 1, duration: 2.2, ease: 'power3.out' });
+  });
+
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      {/* Left - Login / Signup */}
-      <div className="flex items-center justify-center bg-ivory px-6 py-16 lg:px-12">
-        {children}
-      </div>
-
-      {/* Right - Image */}
-      <div className="relative hidden overflow-hidden bg-ivory lg:block">
-        <img
-  src="/sign up.png"
-  alt="Kalmat Fragrance"
-  className="h-full w-full object-cover"
-/>
-
-        {/* Soft overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-charcoal/20 via-transparent to-ivory/10" />
+    <div ref={ref} className="grid min-h-[calc(100svh-var(--header-h,0px))] lg:grid-cols-2">
+      <div className="flex items-center justify-center bg-ivory px-6 py-12 lg:px-12">{children}</div>
+      <div className="kx-wine relative hidden items-end justify-center px-12 pt-12 lg:flex">
+        <div data-auth-arch className="relative h-full min-h-[560px] w-full max-w-md overflow-hidden rounded-t-[999px] border border-b-0 border-ivory/30">
+          <img data-auth-img src="/sign up.png" alt="Kalmat Fragrance" className="absolute inset-0 h-full w-full object-cover object-[64%_center]" />
+        </div>
       </div>
     </div>
   );

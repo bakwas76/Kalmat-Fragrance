@@ -1,6 +1,8 @@
+import EmptyGraphic from '@/components/EmptyGraphic';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { gsap, useMotion } from '@/lib/motion';
 import { Heart, ShoppingBag, Minus, Plus, Truck, ShieldCheck, RefreshCw, Share2, Star, ChevronRight, MessageSquare, Image as ImageIcon, Camera, X,} from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Product, Category, Collection, Review, ProductVariant } from '@/types';
@@ -207,8 +209,26 @@ setReviewers(profileMap);
 
 
 
+  const reduceMotion = useReducedMotion();
+  const mainRef = useRef<HTMLElement>(null);
+  useMotion(mainRef, () => {
+    gsap.from('[data-gallery]', { clipPath: 'inset(100% 0 0 0)', duration: 1.1, ease: 'power4.inOut' });
+    gsap.from('[data-info] > *', { autoAlpha: 0, x: 28, duration: 0.7, stagger: 0.06, delay: 0.25, ease: 'power3.out' });
+  }, [product?.id, loading]);
+
   if (loading) {
-    return <div className="flex min-h-[60vh] items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border border-line border-t-gold" /></div>;
+    return (
+      <div data-loading role="status" aria-label="Loading fragrance" className="kx-container grid gap-10 py-16 lg:grid-cols-2 lg:gap-16">
+        <div className="kx-skeleton kx-arch aspect-[4/5] lg:ml-24" />
+        <div className="space-y-5 lg:pt-10">
+          <div className="kx-skeleton h-3 w-32" />
+          <div className="kx-skeleton h-12 w-4/5" />
+          <div className="kx-skeleton h-4 w-40" />
+          <div className="kx-skeleton h-24 w-full" />
+          <div className="kx-skeleton h-12 w-full" />
+        </div>
+      </div>
+    );
   }
   if (!product) {
     return (
@@ -524,7 +544,7 @@ const submitReview = async () => {
       <Seo title={product.name} description={product.description} image={product.image_url || undefined} />
 
       {/* Breadcrumb */}
-      <div className="kx-container pt-24 lg:pt-28">
+      <div className="kx-container pt-5">
         <div className="flex items-center gap-2 text-[10px] uppercase text-ink-mute" style={{ letterSpacing: '0.2em' }}>
           <Link to="/" className="hover:text-gold-deep">Home</Link><ChevronRight size={12} />
           <Link to="/shop" className="hover:text-gold-deep">Shop</Link><ChevronRight size={12} />
@@ -534,13 +554,14 @@ const submitReview = async () => {
       </div>
 
       {/* Main split */}
-      <section className="kx-container py-10 lg:py-16">
+      <section ref={mainRef} className="kx-container py-10 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           {/* Gallery */}
-          <div className="relative pl-0 lg:pl-24">
+          <div className="relative mx-auto w-full max-w-[64svh] pl-0 lg:max-w-none lg:pl-24">
 
             <div
-              className="kx-img-frame relative aspect-[4/5] cursor-grab overflow-hidden border border-line bg-ivory-2"
+              data-gallery
+              className="kx-img-frame kx-arch relative aspect-[4/5] cursor-grab overflow-hidden bg-ivory-2"
               onMouseEnter={() => setZoomed(true)}
               onMouseLeave={() => setZoomed(false)}
               onMouseMove={onZoomMove}
@@ -553,12 +574,10 @@ const submitReview = async () => {
   key={activeImage}
   src={activeImage}
   alt={product.name}
-  animate={{
-    scale: zoomed ? 2 : 1,
-  }}
-  transition={{
-    scale: { duration: 0.3 },
-  }}
+  initial={reduceMotion ? false : { opacity: 0, x: direction * 48 }}
+  animate={{ opacity: 1, x: 0, scale: zoomed ? 2 : 1 }}
+  exit={reduceMotion ? undefined : { opacity: 0, x: direction * -48 }}
+  transition={{ duration: 0.28, scale: { duration: 0.3 } }}
   drag="x"
   dragConstraints={{ left: 0, right: 0 }}
   dragElastic={0.8}
@@ -581,14 +600,14 @@ const submitReview = async () => {
   
   <div
     className="grid h-full w-full place-items-center"
-    style={{ background: "linear-gradient(160deg,#F3ECE0,#E6DCCB)" }}
+    style={{ background: 'var(--grad-wine)' }}
   >
     <span className="font-display text-8xl italic text-gold/20">
       {product.brand?.charAt(0) || "K"}
     </span>
   </div>
 )}
-              {discount > 0 && <span className="kx-badge-sale absolute left-4 top-4">−{discount}%</span>}
+              {discount > 0 && <span className="kx-badge-sale absolute bottom-4 left-4">−{discount}%</span>}
             </div>
             {galleryImages.length > 1 && (
   <div className="mt-4 flex gap-3 overflow-x-auto lg:absolute lg:left-0 lg:top-0 lg:mt-0 lg:w-20 lg:flex-col lg:overflow-visible">
@@ -618,9 +637,9 @@ const submitReview = async () => {
           </div>
 
           {/* Info — sticky */}
-          <div className="lg:sticky lg:top-28 lg:self-start">
+          <div data-info className="lg:sticky lg:top-28 lg:self-start">
             <p className="text-[10px] uppercase text-gold-deep" style={{ letterSpacing: '0.32em' }}>{product.brand}</p>
-            <h1 className="mt-3 font-display text-4xl font-light leading-tight text-charcoal sm:text-5xl">{product.name}</h1>
+            <h1 className="mt-3 font-brand text-4xl font-light leading-tight text-charcoal sm:text-5xl">{product.name}</h1>
             <div className="mt-5 flex items-center gap-4">
               <RatingMeter rating={product.rating} count={product.reviews_count} size={16} />
               <button onClick={() => setActiveTab('reviews')} className="text-xs text-ink-mute underline-offset-4 hover:text-gold-deep hover:underline">
@@ -678,15 +697,15 @@ const submitReview = async () => {
             {/* Quantity + Add */}
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-stretch">
               <div className="flex items-center border border-line">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={outOfStock} className="grid h-12 w-12 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Minus size={15} /></button>
+                <button onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={outOfStock} aria-label="Decrease quantity" className="grid h-12 w-12 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Minus size={15} /></button>
                 <span className="w-12 text-center font-display text-lg">{qty}</span>
-                <button onClick={() => setQty((q) => Math.min(displayStock, q + 1))} disabled={outOfStock || qty >= displayStock} className="grid h-12 w-12 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Plus size={15} /></button>
+                <button onClick={() => setQty((q) => Math.min(displayStock, q + 1))} disabled={outOfStock || qty >= displayStock} aria-label="Increase quantity" className="grid h-12 w-12 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Plus size={15} /></button>
               </div>
               <button onClick={onAddToCart} disabled={outOfStock} className="kx-btn-solid flex-1">
                 {outOfStock ? 'Sold Out' : <><ShoppingBag size={15} /> Add to Bag</>}
               </button>
-              <button onClick={onWishlist} className="grid h-12 w-12 place-items-center border border-line transition-all hover:border-gold" aria-label="Wishlist">
-                <Heart size={18} fill={wished ? '#B89B5E' : 'none'} stroke={wished ? '#B89B5E' : 'currentColor'} className={wished ? 'text-gold' : 'text-charcoal'} />
+              <button onClick={onWishlist} className="grid h-12 w-12 place-items-center border border-line transition-all hover:border-gold" aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={wished}>
+                <Heart size={18} fill={wished ? 'currentColor' : 'none'} stroke="currentColor" className={wished ? 'text-gold-deep' : 'text-charcoal'} />
               </button>
             </div>
 
@@ -711,37 +730,35 @@ const submitReview = async () => {
       {/* Tabs */}
       <section className="border-t border-line bg-ivory-2">
         <div className="kx-container py-12 lg:py-16">
-          <div className="flex gap-8 border-b border-line">
+          <div className="flex gap-6 overflow-x-auto border-b border-line sm:gap-8" role="tablist">
             {[
               { k: 'notes', l: 'Fragrance Notes' },
               { k: 'ingredients', l: 'Ingredients' },
               { k: 'reviews', l: `Reviews (${reviews.length})` },
             ].map((t) => (
-              <button key={t.k} onClick={() => setActiveTab(t.k as typeof activeTab)} className={`relative pb-4 text-[11px] uppercase transition-colors ${activeTab === t.k ? 'text-charcoal' : 'text-ink-mute hover:text-charcoal'}`} style={{ letterSpacing: '0.24em' }}>
+              <button key={t.k} type="button" role="tab" aria-selected={activeTab === t.k} onClick={() => setActiveTab(t.k as typeof activeTab)} className={`relative shrink-0 pb-4 text-[11px] uppercase transition-colors ${activeTab === t.k ? 'text-charcoal' : 'text-ink-mute hover:text-charcoal'}`} style={{ letterSpacing: '0.24em' }}>
                 {t.l}
-                {activeTab === t.k && <span className="absolute -bottom-px left-0 right-0 h-px bg-gold" />}
+                {activeTab === t.k && <motion.span layoutId={reduceMotion ? undefined : 'pd-tab'} className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold-deep" />}
               </button>
             ))}
           </div>
 
           <div className="mt-10">
             {activeTab === 'notes' && (
-              <div className="grid gap-8 md:grid-cols-3">
+              <div className="flex flex-col items-center gap-3">
                 {[
-                  { title: 'Top Notes', notes: product.top_notes, num: '01' },
-                  { title: 'Heart Notes', notes: product.middle_notes, num: '02' },
-                  { title: 'Base Notes', notes: product.base_notes, num: '03' },
-                ].map((n) => (
-                  <div key={n.title} className="border border-line bg-white p-8">
-                    <span className="font-display text-sm italic text-gold/50">{n.num}</span>
-                    <h3 className="mt-2 font-display text-2xl text-charcoal">{n.title}</h3>
-                    <div className="kx-gold-line mt-3" />
+                  { title: 'Top Notes', notes: product.top_notes, width: 'max-w-md', tone: 'bg-bg-card border border-line rounded-t-[999px] pt-12', text: 'text-charcoal' },
+                  { title: 'Heart Notes', notes: product.middle_notes, width: 'max-w-2xl', tone: 'bg-ivory-3', text: 'text-charcoal' },
+                  { title: 'Base Notes', notes: product.base_notes, width: 'max-w-4xl', tone: 'kx-wine', text: 'kx-citron-text' },
+                ].map((n, i) => (
+                  <motion.div key={n.title} initial={reduceMotion ? false : { opacity: 0, scaleX: 0.7 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ duration: 0.6, delay: i * 0.12, ease: [0.16, 1, 0.3, 1] }} className={`w-full px-6 py-7 text-center ${n.width} ${n.tone}`}>
+                    <h3 className={`font-display text-2xl ${n.text}`}>{n.title}</h3>
                     {n.notes.length > 0 ? (
-                      <ul className="mt-5 space-y-2">
-                        {n.notes.map((note) => <li key={note} className="text-sm font-light text-ink-soft">{note}</li>)}
+                      <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">
+                        {n.notes.map((note) => <li key={note} className={`text-sm font-light ${n.text}`}>{note}</li>)}
                       </ul>
-                    ) : <p className="mt-5 text-sm text-ink-mute">Not specified</p>}
-                  </div>
+                    ) : <p className={`mt-3 text-sm ${n.text}`}>Not specified</p>}
+                  </motion.div>
                 ))}
               </div>
             )}
@@ -762,11 +779,14 @@ const submitReview = async () => {
                 {/* Reviews list */}
                 <div className="lg:col-span-2">
                   {reviews.length === 0 ? (
-                    <p className="py-16 text-center text-sm text-ink-mute">No reviews yet. Be the first to share your experience.</p>
+                    <div className="py-12 text-center">
+                      <EmptyGraphic icon={MessageSquare} className="mx-auto" />
+                      <p className="mt-6 text-sm text-ink-mute">No reviews yet. Be the first to share your experience.</p>
+                    </div>
                   ) : (
                     <div className="space-y-6">
                       {reviews.map((rev) => (
-                        <div key={rev.id} className="border border-line bg-white p-7">
+                        <div key={rev.id} className="border border-line bg-bg-card p-7">
                           <div className="flex items-center justify-between">
                             <RatingMeter rating={rev.rating} size={14} showCount={false} />
                             {rev.verified_purchase && <span className="text-[10px] uppercase text-gold-deep" style={{ letterSpacing: '0.2em' }}>Verified</span>}
@@ -835,14 +855,14 @@ const submitReview = async () => {
                 {/* Review form / status */}
                 <div>
                   {!user ? (
-                    <div className="border border-line bg-white p-8 text-center">
+                    <div className="border border-line bg-bg-card p-8 text-center">
                       <MessageSquare size={24} className="mx-auto text-gold/40" />
                       <p className="mt-4 font-display text-xl text-charcoal">Share Your Experience</p>
                       <p className="mt-3 text-sm text-ink-mute">Sign in to leave a review</p>
                       <Link to="/login" className="kx-btn-solid mt-6 w-full">Sign In</Link>
                     </div>
                   ) : userExistingReview && !editingReview ? (
-                    <div className="border border-line bg-white p-8">
+                    <div className="border border-line bg-bg-card p-8">
                       <p className="font-display text-xl text-charcoal">Your Review</p>
                       <div className="mt-4"><RatingMeter rating={userExistingReview.rating} size={14} showCount={false} /></div>
                       <p className="mt-3 text-sm font-light text-ink-soft">{userExistingReview.comment}</p>
@@ -850,14 +870,14 @@ const submitReview = async () => {
                       <button onClick={() => { setEditingReview(userExistingReview); setReviewForm({ rating: userExistingReview.rating, title: userExistingReview.title || '', comment: userExistingReview.comment, author_name: userExistingReview.author_name }); }} className="kx-btn-ghost mt-6 w-full">Edit Review</button>
                     </div>
                   ) : hasPurchased || editingReview ? (
-                    <div className="border border-line bg-white p-8">
+                    <div className="border border-line bg-bg-card p-8">
                       <p className="font-display text-xl text-charcoal">{editingReview ? 'Edit Review' : 'Write a Review'}</p>
                       <div className="mt-5">
                         <p className="kx-label mb-2">Rating</p>
                         <div className="flex gap-1.5">
                           {[1, 2, 3, 4, 5].map((n) => (
-                            <button key={n} onClick={() => setReviewForm((f) => ({ ...f, rating: n }))}>
-                              <Star size={22} fill={n <= reviewForm.rating ? '#B89B5E' : 'none'} stroke="#B89B5E" strokeWidth={1} className={n <= reviewForm.rating ? '' : 'opacity-30'} />
+                            <button key={n} type="button" aria-label={`${n} star${n > 1 ? 's' : ''}`} aria-pressed={n === reviewForm.rating} onClick={() => setReviewForm((f) => ({ ...f, rating: n }))}>
+                              <Star size={22} fill={n <= reviewForm.rating ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1} className={`text-gold-deep ${n <= reviewForm.rating ? '' : 'opacity-30'}`} />
                             </button>
                           ))}
                         </div>
@@ -979,7 +999,7 @@ const submitReview = async () => {
                       {editingReview && <button onClick={() => setEditingReview(null)} className="kx-btn-ghost mt-3 w-full">Cancel</button>}
                     </div>
                   ) : (
-                    <div className="border border-line bg-white p-8 text-center">
+                    <div className="border border-line bg-bg-card p-8 text-center">
                       <MessageSquare size={24} className="mx-auto text-gold/40" />
                       <p className="mt-4 font-display text-xl text-charcoal">Only verified buyers can review</p>
                       <p className="mt-3 text-sm text-ink-mute">Purchase this fragrance to share your thoughts.</p>

@@ -24,7 +24,7 @@ export default function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   };
 
   return (
-    <div className="kx-container pt-24 lg:pt-28">
+    <div className="kx-container py-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
       <div className="flex items-center gap-2 text-[10px] uppercase text-ink-mute" style={{ letterSpacing: '0.2em' }}>
         <Link to="/" className="hover:text-gold-deep">Home</Link>

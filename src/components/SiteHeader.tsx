@@ -1,26 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Heart, ShoppingBag, User, Menu, X, ChevronDown, ArrowRight, LogOut, Package, LayoutGrid } from 'lucide-react';
+import { Search, Heart, ShoppingBag, User, Menu, ChevronDown } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Product } from '@/types';
 import { useCart } from '@/contexts/CartContext';
 import { useWishlist } from '@/contexts/WishlistContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { formatPrice } from '@/lib/format';
+import { useMotion, gsap } from '@/lib/motion';
+import { useScrollLock } from '@/lib/scroll';
 import BrandMark from './BrandMark';
-
 import AnnouncementBanner from './AnnouncementBanner';
+import SearchOverlay from './navigation/SearchOverlay';
+import MobileMenu from './navigation/MobileMenu';
+import AccountMenu from './navigation/AccountMenu';
+import { NAV, SHOP_LINKS } from './navigation/links';
 
-const NAV = [
-  { label: 'Home', to: '/' },
-  { label: 'Shop', to: '/shop' },
-  { label: 'Collections', to: '/collections' },
-  { label: 'About', to: '/about' },
-  { label: 'Contact', to: '/contact' },
-];
-
-const TRANSPARENT_PATHS = ['/', '/collections'];
+const TRANSPARENT_PATHS = ['/'];
 
 export default function SiteHeader() {
   const navigate = useNavigate();
@@ -37,6 +32,8 @@ export default function SiteHeader() {
   const [results, setResults] = useState<Product[]>([]);
   const [searching, setSearching] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [shopOpen, setShopOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
   const transparent = TRANSPARENT_PATHS.includes(location.pathname) && !scrolled;
@@ -79,7 +76,29 @@ export default function SiteHeader() {
     return () => clearTimeout(t);
   }, [query]);
 
-  useEffect(() => { setMobileOpen(false); setAccountOpen(false); }, [location.pathname]);
+  useEffect(() => { setMobileOpen(false); setAccountOpen(false); setShopOpen(false); setSearchOpen(false); }, [location.pathname, location.search]);
+
+  // Publish the header height (announcement bar included) so pages can offset correctly.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useScrollLock(mobileOpen, () => setMobileOpen(false));
+  useScrollLock(searchOpen, () => setSearchOpen(false));
+
+  // Navbar entrance: crest, then links left to right, then actions. Runs once.
+  useMotion(headerRef, () => {
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out', duration: 0.9 } });
+    tl.from('[data-nav="brand"]', { yPercent: -60, opacity: 0 })
+      .from('[data-nav="link"]', { yPercent: 110, stagger: 0.07 }, '-=0.6')
+      .from('[data-nav="action"]', { autoAlpha: 0, stagger: 0.05 }, '-=0.75');
+  });
 
   const onSignOut = async () => {
     await signOut();
@@ -96,289 +115,145 @@ export default function SiteHeader() {
     }
   };
 
-  const tone = transparent ? 'light' : 'dark';
-  const iconCls = transparent ? 'text-white hover:text-gold-light' : 'text-charcoal hover:text-gold-deep';
+  const iconCls = 'relative grid h-11 w-10 place-items-center text-ivory transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 active:scale-95 sm:w-11';
+  const isActive = (to: string) => (to === '/' ? location.pathname === '/' : location.pathname.startsWith(to));
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50">
+      <header ref={headerRef} className="fixed inset-x-0 top-0 z-50">
         <AnnouncementBanner />
-        <div className={`transition-all duration-500 ${transparent ? 'bg-transparent' : 'kx-glass border-b border-line/60'}`}>
-        <div className="kx-container">
-          <nav className={`flex items-center justify-between transition-all duration-500 ${transparent ? 'py-3' : 'py-2'}`}>
-            {/* Brand */}
-            <Link to="/" className="flex shrink-0 items-center lg:mr-12" aria-label="Kalmat Fragrance home">
-              <BrandMark size="nav" tone={tone} />
-            </Link>
+        <div
+          className={`on-dark transition-[background-color,box-shadow] duration-500 ${
+            transparent
+              ? 'bg-gradient-to-b from-charcoal-2/85 via-charcoal-2/40 to-transparent'
+              : 'bg-charcoal shadow-[0_12px_30px_-18px_rgb(42_3_11/0.7)]'
+          }`}
+        >
+          <div className="kx-container">
+            <nav aria-label="Main" className={`flex items-center justify-between gap-2 transition-[padding] duration-500 ${scrolled ? 'py-1.5' : 'py-3'}`}>
+              <Link to="/" data-nav="brand" className="flex shrink-0 items-center" aria-label="Kalmat Fragrance home">
+                <BrandMark size="nav" />
+              </Link>
 
-            {/* Desktop nav — centered between brand and actions */}
-            <ul className="hidden flex-1 items-center justify-center gap-10 lg:flex">
-              {NAV.map((l) => (
-                <li key={l.to}>
-                  <Link to={l.to} className={transparent ? 'kx-navlink-light' : 'kx-navlink'}>{l.label}</Link>
-                </li>
-              ))}
-            </ul>
+              <ul className="hidden flex-1 items-center justify-center gap-9 lg:flex xl:gap-12">
+                {NAV.map((l) => {
+                  const active = isActive(l.to);
+                  const hasMenu = l.to === '/shop';
+                  return (
+                    <li
+                      key={l.to}
+                      className="relative"
+                      onMouseEnter={hasMenu ? () => setShopOpen(true) : undefined}
+                      onMouseLeave={hasMenu ? () => setShopOpen(false) : undefined}
+                      onBlur={hasMenu ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setShopOpen(false); } : undefined}
+                      onKeyDown={hasMenu ? (e) => { if (e.key === 'Escape') setShopOpen(false); } : undefined}
+                    >
+                      <span className="flex items-center gap-1">
+                        <span className="block overflow-hidden pb-2 pt-1">
+                          <Link data-nav="link" to={l.to} aria-current={active ? 'page' : undefined} className="group relative block text-[11px] font-medium uppercase tracking-[0.24em] text-ivory">
+                            {l.label}
+                            <span aria-hidden className={`absolute -bottom-2 left-0 h-px w-full origin-left bg-ivory transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'}`} />
+                          </Link>
+                        </span>
+                        {hasMenu && (
+                          <button type="button" aria-label="Shop menu" aria-expanded={shopOpen} onClick={() => setShopOpen((o) => !o)} className="grid h-8 w-6 place-items-center text-ivory">
+                            <ChevronDown size={13} className={`transition-transform duration-300 ${shopOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                        )}
+                      </span>
+                      {hasMenu && (
+                        <div className={`absolute left-1/2 top-full w-56 -translate-x-1/2 pt-3 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${shopOpen ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-2 opacity-0'}`}>
+                          <ul className="border border-ivory/15 bg-charcoal-2 py-2 shadow-luxe">
+                            {SHOP_LINKS.map((s) => (
+                              <li key={s.to}>
+                                <Link to={s.to} className="block px-6 py-3 text-sm text-ivory/80 transition-[padding,color,background-color] duration-300 hover:bg-gold hover:pl-8 hover:text-ivory">
+                                  {s.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
 
-            {/* Actions */}
-            <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
-              <button onClick={() => setSearchOpen(true)} className={`grid h-10 w-10 place-items-center ${iconCls} transition-all duration-300 hover:scale-105`} aria-label="Search">
-                <Search size={20} strokeWidth={1.4} />
-              </button>
-
-              <div className="relative" ref={accountRef}>
-                <button
-                  onClick={() => {
-  if (!user) {
-    navigate('/login');
-    return;
-  }
-
-  if (window.innerWidth < 1024) {
-    setMobileOpen(true);
-  } else {
-    setAccountOpen((o) => !o);
-  }
-}}
-                  className={`grid h-10 w-10 place-items-center ${iconCls} transition-all duration-300 hover:scale-105`}
-                  aria-label="Account"
-                >
-                  <User size={20} strokeWidth={1.4} />
+              <div className="flex shrink-0 items-center sm:gap-1">
+                <button data-nav="action" onClick={() => setSearchOpen(true)} className={iconCls} aria-label="Search">
+                  <Search size={19} strokeWidth={1.4} />
                 </button>
-                <AnimatePresence>
-                  {accountOpen && user && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.22, ease: [0.16,1,0.3,1] }}
-                    /* className="absolute right-0 top-12 w-60 border border-line bg-white shadow-elevate" */
-                    className="absolute right-0 top-12 z-50 hidden w-60 border border-line bg-white shadow-elevate lg:block"
+
+                <div data-nav="action" className="relative hidden sm:block" ref={accountRef}>
+                  <button
+                    onClick={() => {
+                      if (!user) { navigate('/login'); return; }
+                      if (window.innerWidth < 1024) setMobileOpen(true);
+                      else setAccountOpen((o) => !o);
+                    }}
+                    className={iconCls}
+                    aria-label="Account"
+                    aria-expanded={user ? accountOpen : undefined}
                   >
-                    <div className="border-b border-line-soft bg-ivory-2 px-5 py-4">
-                      <p className="font-display text-lg text-charcoal">{profile?.full_name || 'Member'}</p>
-                      <p className="truncate text-xs text-ink-mute">{user.email}</p>
-                    </div>
-                    <div className="p-2">
-                      <Link to="/account" onClick={() => setAccountOpen(false)} className="kx-account-link"><User size={15} /> Profile</Link>
-                      <Link to="/account/orders" onClick={() => setAccountOpen(false)} className="kx-account-link"><Package size={15} /> Orders</Link>
-                      <Link to="/wishlist" onClick={() => setAccountOpen(false)} className="kx-account-link"><Heart size={15} /> Wishlist</Link>
-                      {isAdmin && <Link to="/admin" onClick={() => setAccountOpen(false)} className="kx-account-link"><LayoutGrid size={15} /> Admin</Link>}
-                      <button onClick={onSignOut} className="kx-account-link w-full text-left text-danger"><LogOut size={15} /> Sign Out</button>
-                    </div>
-                  </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              <Link to="/wishlist" className={`relative grid h-10 w-10 place-items-center ${iconCls} transition-all duration-300 hover:scale-105`} aria-label="Wishlist">
-                <Heart size={20} strokeWidth={1.4} />
-                {productIds.length > 0 && <Dot count={productIds.length} />}
-              </Link>
-
-              <Link to="/cart" className={`relative grid h-10 w-10 place-items-center ${iconCls} transition-all duration-300 hover:scale-105`} aria-label="Cart">
-                <ShoppingBag size={20} strokeWidth={1.4} />
-                {itemCount > 0 && <Dot count={itemCount} />}
-              </Link>
-
-              <button className={`lg:hidden grid h-10 w-10 place-items-center ${iconCls} transition-all duration-300 hover:scale-105`} onClick={() => setMobileOpen(true)} aria-label="Menu">
-                <Menu size={22} strokeWidth={1.5} />
-              </button>
-            </div>
-          </nav>
-        </div>
-      </div>
-      </header>
-
-      {/* Search overlay */}
-{/* Search overlay */}
-<AnimatePresence>
-  {searchOpen && (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[60] bg-charcoal/45 backdrop-blur-sm"
-      onClick={() => setSearchOpen(false)}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: -20, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -20, scale: 0.98 }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-full max-w-3xl px-4 pt-20 sm:px-6 sm:pt-28"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Search box */}
-        <div className="overflow-hidden border border-line bg-ivory shadow-luxe">
-          <form
-            onSubmit={submitSearch}
-            className="flex items-center gap-3 border-b border-line-soft px-4 py-4 sm:gap-4 sm:px-6 sm:py-5"
-          >
-            <Search
-              size={20}
-              className="shrink-0 text-gold-deep sm:h-6 sm:w-6"
-              strokeWidth={1.5}
-            />
-
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search the maison..."
-              className="min-w-0 flex-1 bg-transparent font-display text-xl text-charcoal placeholder:text-ink-mute/60 focus:outline-none sm:text-3xl"
-              autoComplete="off"
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                setSearchOpen(false);
-                setQuery('');
-              }}
-              aria-label="Close search"
-              className="grid h-9 w-9 shrink-0 place-items-center text-ink-mute transition-colors hover:text-charcoal"
-            >
-              <X size={20} strokeWidth={1.5} />
-            </button>
-          </form>
-
-          {/* Results */}
-          <div className="max-h-[65vh] overflow-y-auto">
-            {!query.trim() && (
-              <div className="px-5 py-10 text-center sm:py-14">
-                <Search
-                  size={26}
-                  className="mx-auto mb-4 text-gold/40"
-                  strokeWidth={1.2}
-                />
-                <p className="text-sm text-ink-mute">
-                  Type to explore our fragrances, notes & collections
-                </p>
-              </div>
-            )}
-
-            {searching && (
-              <div className="px-5 py-10 text-center">
-                <p className="text-sm text-ink-mute">
-                  Searching...
-                </p>
-              </div>
-            )}
-
-            {!searching && query.trim() && results.length === 0 && (
-              <div className="px-5 py-10 text-center">
-                <p className="text-sm text-ink-mute">
-                  No results for "{query}"
-                </p>
-              </div>
-            )}
-
-            {!searching &&
-              results.map((p) => (
-                <Link
-                  key={p.id}
-                  to={`/product/${p.slug}`}
-                  onClick={() => {
-                    setSearchOpen(false);
-                    setQuery('');
-                  }}
-                  className="group flex items-center gap-3 border-b border-line-soft px-4 py-3 transition-colors hover:bg-ivory-2 sm:gap-4 sm:px-5 sm:py-4"
-                >
-                  {/* Product image */}
-                  <div className="h-14 w-14 shrink-0 overflow-hidden border border-line bg-ivory-2 sm:h-16 sm:w-16">
-                    {p.image_url ? (
-                      <img
-                        src={p.image_url}
-                        alt={p.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div
-                        className="h-full w-full"
-                        style={{ background: 'var(--ivory-3)' }}
-                      />
-                    )}
-                  </div>
-
-                  {/* Product info */}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-base text-charcoal transition-colors group-hover:text-gold-deep sm:text-lg">
-                      {p.name}
-                    </p>
-
-                    <p className="mt-0.5 truncate text-[11px] text-ink-mute sm:text-xs">
-                      {p.brand}
-                      {p.volume_ml ? ` · ${p.volume_ml}ml` : ''}
-                    </p>
-                  </div>
-
-                  {/* Price */}
-                  <span className="hidden shrink-0 font-display text-sm text-gold-deep sm:block">
-                    {formatPrice(p.price)}
-                  </span>
-
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-ink-mute transition-transform group-hover:translate-x-1 group-hover:text-gold-deep"
-                  />
-                </Link>
-              ))}
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  )}
-</AnimatePresence>
-
-      {/* Mobile nav drawer */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] bg-charcoal/50 backdrop-blur-sm lg:hidden" onClick={() => setMobileOpen(false)} />
-            <motion.aside
-              initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
-              transition={{ type: 'tween', duration: 0.42, ease: [0.16,1,0.3,1] }}
-              className="fixed left-0 top-0 z-[80] h-full w-[84vw] max-w-sm border-r border-line bg-ivory lg:hidden"
-            >
-              <div className="flex items-center justify-between border-b border-line-soft px-6 py-5">
-                <BrandMark size="compact" />
-                <button onClick={() => setMobileOpen(false)} aria-label="Close" className="text-charcoal hover:text-gold-deep"><X size={22} /></button>
-              </div>
-              <nav className="flex flex-col px-6">
-                {NAV.map((l, i) => (
-                  <motion.div key={l.to} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 + i * 0.05 }}>
-                    <Link to={l.to} onClick={() => setMobileOpen(false)} className="flex items-center justify-between border-b border-line-soft py-4 font-display text-2xl text-charcoal transition-colors hover:text-gold-deep">
-                      {l.label}
-                      <ChevronDown size={18} className="-rotate-90 text-ink-mute" />
-                    </Link>
-                  </motion.div>
-                ))}
-                <div className="mt-8 flex flex-col gap-3">
-                  {user ? (
-                    <>
-                      <Link to="/account" onClick={() => setMobileOpen(false)} className="kx-btn-ghost w-full">My Account</Link>
-                      {isAdmin && <Link to="/admin" onClick={() => setMobileOpen(false)} className="kx-btn-ghost w-full">Admin Panel</Link>}
-                      <button onClick={onSignOut} className="kx-btn-ghost w-full text-danger">Sign Out</button>
-                    </>
-                  ) : (
-                    <>
-                      <Link to="/login" onClick={() => setMobileOpen(false)} className="kx-btn-solid w-full">Sign In</Link>
-                      <Link to="/signup" onClick={() => setMobileOpen(false)} className="kx-btn-ghost w-full">Create Account</Link>
-                    </>
+                    <User size={19} strokeWidth={1.4} />
+                  </button>
+                  {user && (
+                    <AccountMenu
+                      open={accountOpen}
+                      name={profile?.full_name || 'Member'}
+                      email={user.email}
+                      isAdmin={isAdmin}
+                      onClose={() => setAccountOpen(false)}
+                      onSignOut={onSignOut}
+                    />
                   )}
                 </div>
-              </nav>
-            </motion.aside>
-          </>
-        )}
-      </AnimatePresence>
+
+                <Link data-nav="action" to="/wishlist" className={iconCls} aria-label={`Wishlist, ${productIds.length} items`}>
+                  <Heart size={19} strokeWidth={1.4} />
+                  {productIds.length > 0 && <Dot count={productIds.length} />}
+                </Link>
+
+                <Link data-nav="action" to="/cart" className={iconCls} aria-label={`Cart, ${itemCount} items`}>
+                  <ShoppingBag size={19} strokeWidth={1.4} />
+                  {itemCount > 0 && <Dot count={itemCount} />}
+                </Link>
+
+                <button data-nav="action" className={`${iconCls} lg:hidden`} onClick={() => setMobileOpen(true)} aria-label="Menu" aria-expanded={mobileOpen}>
+                  <Menu size={22} strokeWidth={1.5} />
+                </button>
+              </div>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <SearchOverlay
+        open={searchOpen}
+        inputRef={searchRef}
+        query={query}
+        results={results}
+        searching={searching}
+        onQuery={setQuery}
+        onSubmit={submitSearch}
+        onClose={() => { setSearchOpen(false); setQuery(''); }}
+      />
+
+      <MobileMenu
+        open={mobileOpen}
+        signedIn={Boolean(user)}
+        isAdmin={isAdmin}
+        onClose={() => setMobileOpen(false)}
+        onSignOut={onSignOut}
+      />
     </>
   );
 }
 
 function Dot({ count }: { count: number }) {
   return (
-    <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center bg-gold px-1 text-[9px] font-semibold text-ivory">{count}</span>
+    <span key={count} className="kx-anim-scale-in absolute right-0.5 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ivory px-1 text-[9px] font-semibold text-charcoal">
+      {count}
+    </span>
   );
 }

@@ -1,3 +1,5 @@
+import EmptyGraphic from '../components/EmptyGraphic';
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ChevronRight } from 'lucide-react';
@@ -27,27 +29,24 @@ export default function OrderHistory() {
   return (
     <>
       <Seo title="Order History" />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">Your Purchases</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Order History</h1>
-        <div className="kx-gold-line mt-5" />
-
+      <PageIntro eyebrow="Your Purchases" title="Order History" variant="rule" />
+      <section className="kx-container pb-16">
         {loading ? (
-          <div className="mt-12 space-y-4">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 animate-pulse bg-ivory-2" />)}</div>
+          <div data-loading className="space-y-4">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-24 kx-skeleton" />)}</div>
         ) : orders.length === 0 ? (
-          <div className="mt-12 border border-line bg-ivory-2 py-20 text-center">
-            <Package size={36} className="mx-auto text-gold/30" />
+          <div className="border border-line bg-ivory-2 py-20 text-center">
+            <EmptyGraphic icon={Package} className="mx-auto" />
             <p className="mt-5 font-display text-2xl text-charcoal">No Orders Yet</p>
             <p className="mt-3 text-sm text-ink-mute">When you place your first order, it will appear here.</p>
             <Link to="/shop" className="kx-btn-solid mt-8">Browse Fragrances</Link>
           </div>
         ) : (
-          <div className="mt-12 space-y-4">
+          <div className="space-y-4">
             {orders.map((o) => (
               <Link
   key={o.id}
   to={`/track-order?order=${encodeURIComponent(o.order_number)}&email=${encodeURIComponent(o.email)}`}
-  className="group block border border-line bg-white p-6 transition-all duration-300 hover:border-gold/30 hover:shadow-elevate"
+  className="group block border border-line bg-bg-card p-6 transition-all duration-300 hover:border-gold/30 hover:shadow-elevate"
 >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-5">

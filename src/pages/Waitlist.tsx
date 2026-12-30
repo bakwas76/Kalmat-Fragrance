@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
@@ -42,16 +43,14 @@ export default function Waitlist() {
         description="Join the Kalmat Fragrance waitlist to be the first to know about upcoming drops and limited releases."
       />
       <Breadcrumbs items={[{ label: 'Waitlist' }]} />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">Coming Soon</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Join the Waitlist</h1>
-        <div className="kx-gold-line mt-5" />
-        <p className="mt-6 max-w-xl text-sm text-ink-mute">
+      <PageIntro eyebrow="Coming Soon" title="Join the Waitlist" variant="center" tone="wine">
+        <p>
           Be the first to hear about new arrivals, limited-edition scents, and exclusive early access
           before they launch.
         </p>
-
-        <div className="mt-12 max-w-md">
+      </PageIntro>
+      <section className="kx-container py-12 lg:py-16">
+        <div className="mx-auto max-w-md" aria-live="polite">
           {submitted ? (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -75,8 +74,8 @@ export default function Waitlist() {
               transition={{ duration: 0.6 }}
               className="space-y-5"
             >
-              <div>
-                <p className="kx-field-label">Email</p>
+              <label className="block">
+                <span className="kx-field-label block">Email</span>
                 <input
                   type="email"
                   {...register('email', { required: 'Email is required' })}
@@ -86,8 +85,8 @@ export default function Waitlist() {
                 {errors.email && (
                   <p className="mt-1 text-xs text-danger">{errors.email.message}</p>
                 )}
-              </div>
-              <button type="submit" disabled={busy} className="kx-btn-solid">
+              </label>
+              <button type="submit" disabled={busy} className="kx-btn-solid w-full">
                 {busy ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (

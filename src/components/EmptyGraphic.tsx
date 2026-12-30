@@ -1,16 +1,21 @@
+import { motion, useReducedMotion } from 'framer-motion';
+import { ShoppingBag, type LucideIcon } from 'lucide-react';
+
 interface EmptyGraphicProps {
   className?: string;
+  icon?: LucideIcon;
 }
 
-export default function EmptyGraphic({ className = '' }: EmptyGraphicProps) {
+/** Empty state mark: the section's own icon inside the brand arch. */
+export default function EmptyGraphic({ className = '', icon: Icon = ShoppingBag }: EmptyGraphicProps) {
+  const reduce = useReducedMotion();
   return (
-    <div className={`relative grid place-items-center ${className}`}>
-      <svg viewBox="0 0 120 120" className="h-24 w-24" fill="none" aria-hidden="true">
-        <circle cx="60" cy="60" r="54" stroke="var(--line)" strokeWidth="0.8" />
-        <circle cx="60" cy="60" r="40" stroke="var(--gold)" strokeWidth="0.6" opacity="0.4" />
-        <path d="M60 28 L72 36 L72 56 Q72 70 60 78 Q48 70 48 56 L48 36 Z" stroke="var(--gold)" strokeWidth="1" opacity="0.5" />
-        <text x="60" y="62" textAnchor="middle" fontFamily="Cormorant Garamond" fontSize="20" fontStyle="italic" fill="var(--gold)" opacity="0.5">K</text>
-      </svg>
+    <div aria-hidden="true" className={`grid h-32 w-28 place-items-center rounded-t-full border border-gold/30 p-2 ${className}`}>
+      <div className="grid h-full w-full place-items-center rounded-t-full bg-gold/10 pt-3 text-gold">
+        <motion.span animate={reduce ? undefined : { y: [0, -6, 0], rotate: [0, -4, 4, 0] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}>
+          <Icon size={36} strokeWidth={1.3} />
+        </motion.span>
+      </div>
     </div>
   );
 }

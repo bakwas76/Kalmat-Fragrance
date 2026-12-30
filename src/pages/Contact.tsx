@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
@@ -104,39 +105,37 @@ export default function Contact() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(CONTACT_ORGANIZATION_SCHEMA) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(CONTACT_WEBPAGE_SCHEMA) }} />
       <Breadcrumbs items={[{ label: 'Contact' }]} />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">We're Here to Help</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Contact Us</h1>
-        <div className="kx-gold-line mt-5" />
-        <p className="mt-6 max-w-2xl text-sm font-light leading-relaxed text-ink-soft">
+      <PageIntro eyebrow="We're Here to Help" title="Contact Us" variant="columns">
+        <p>
           <strong className="font-medium text-charcoal">In short:</strong> our concierge team is a real
           team based in Karachi — reach us on WhatsApp for the fastest reply, by email for detailed
           questions, or by phone if you would rather talk it through. See the form and details below.
         </p>
-        <p className="mt-3 text-xs font-light text-ink-mute">
+        <p className="mt-3 text-xs text-ink-mute">
           Page last updated:{' '}
           {new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}.
         </p>
-
-        <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_400px] lg:gap-16">
+      </PageIntro>
+      <section className="kx-container pb-16">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-12 border-t border-line pt-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16">
           {/* Form */}
           <motion.form onSubmit={handleSubmit(onSubmit)} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div><p className="kx-field-label">Name</p><input {...register('name', { required: 'Name is required' })} className="kx-input" placeholder="Your name" />{errors.name && <p className="mt-1 text-xs text-danger">{errors.name.message}</p>}</div>
-              <div><p className="kx-field-label">Email</p><input type="email" {...register('email', { required: 'Email is required' })} className="kx-input" placeholder="you@email.com" />{errors.email && <p className="mt-1 text-xs text-danger">{errors.email.message}</p>}</div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+              <label className="block"><span className="kx-field-label block">Name</span><input {...register('name', { required: 'Name is required' })} className="kx-input" placeholder="Your name" />{errors.name && <p className="mt-1 text-xs text-danger">{errors.name.message}</p>}</label>
+              <label className="block"><span className="kx-field-label block">Email</span><input type="email" {...register('email', { required: 'Email is required' })} className="kx-input" placeholder="you@email.com" />{errors.email && <p className="mt-1 text-xs text-danger">{errors.email.message}</p>}</label>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div><p className="kx-field-label">Phone (optional)</p><input {...register('phone')} className="kx-input" placeholder="03XX-XXXXXXX" /></div>
-              <div><p className="kx-field-label">Subject</p><input {...register('subject', { required: 'Subject is required' })} className="kx-input" placeholder="How can we help?" />{errors.subject && <p className="mt-1 text-xs text-danger">{errors.subject.message}</p>}</div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+              <label className="block"><span className="kx-field-label block">Phone (optional)</span><input {...register('phone')} className="kx-input" placeholder="03XX-XXXXXXX" /></label>
+              <label className="block"><span className="kx-field-label block">Subject</span><input {...register('subject', { required: 'Subject is required' })} className="kx-input" placeholder="How can we help?" />{errors.subject && <p className="mt-1 text-xs text-danger">{errors.subject.message}</p>}</label>
             </div>
-            <div><p className="kx-field-label">Message</p><textarea rows={6} {...register('message', { required: 'Message is required' })} className="kx-textarea" placeholder="Tell us more..." />{errors.message && <p className="mt-1 text-xs text-danger">{errors.message.message}</p>}</div>
+            <label className="block"><span className="kx-field-label block">Message</span><textarea rows={6} {...register('message', { required: 'Message is required' })} className="kx-textarea" placeholder="Tell us more..." />{errors.message && <p className="mt-1 text-xs text-danger">{errors.message.message}</p>}</label>
             <button type="submit" disabled={busy} className="kx-btn-solid">{busy ? <Loader2 size={14} className="animate-spin" /> : <><Send size={14} /> Send Message</>}</button>
           </motion.form>
 
           {/* Info */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="space-y-6">
-            <div className="border border-line bg-ivory-2 p-7">
-              <p className="kx-label mb-4">The Maison</p>
+            <div className="rounded-t-[88px] border border-line bg-ivory-2 px-8 pb-8 pt-12">
+              <p className="kx-label mb-4 text-center">The Maison</p>
               <div className="space-y-5">
                 <InfoRow Icon={MapPin} label="Address" value={BRAND.address} />
                 <InfoRow Icon={Phone} label="Phone" value={BRAND.phone} href={`tel:${BRAND.phone}`} />

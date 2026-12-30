@@ -1,3 +1,4 @@
+import LegalPage from '../components/common/LegalPage';
 import Seo from '@/components/Seo';
 import { BRAND } from '@/lib/constants';
 
@@ -17,29 +18,14 @@ export default function Terms() {
   return (
     <>
       <Seo title="Terms & Conditions" />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">Legal</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Terms & Conditions</h1>
-        <div className="kx-gold-line mt-5" />
-        <p className="mt-6 text-sm text-ink-mute">Last updated: {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
-
-        <div className="mt-12 max-w-3xl space-y-10">
-          <p className="text-base font-light leading-relaxed text-ink-soft">Welcome to {BRAND.name}. By using our website and services, you agree to the following terms and conditions. Please read them carefully.</p>
-          {SECTIONS.map((s, i) => (
-            <div key={i}>
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-sm italic text-gold/50">{String(i + 1).padStart(2, '0')}</span>
-                <h2 className="font-display text-2xl text-charcoal">{s.title}</h2>
-              </div>
-              <div className="kx-gold-line mt-3" />
-              <p className="mt-4 text-sm font-light leading-relaxed text-ink-soft">{s.body}</p>
-            </div>
-          ))}
-          <div className="border-t border-line pt-8">
-            <p className="text-sm font-light text-ink-soft">For questions about these terms, contact us at <a href={`mailto:${BRAND.email}`} className="text-gold-deep">{BRAND.email}</a>.</p>
-          </div>
-        </div>
-      </section>
+      <LegalPage
+        title="Terms & Conditions"
+        updated={new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+        intro={`Welcome to ${BRAND.name}. By using our website and services, you agree to the following terms and conditions. Please read them carefully.`}
+        sections={SECTIONS}
+        contactLead="For questions about these terms, contact us at"
+        email={BRAND.email}
+      />
     </>
   );
 }

@@ -6,7 +6,6 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import GoogleButton from '@/components/GoogleButton';
-import BrandMark from '@/components/BrandMark';
 import Seo from '@/components/Seo';
 import { AuthSplit } from './Login';
 
@@ -36,16 +35,15 @@ export default function Signup() {
     <AuthSplit>
       <Seo title="Create Account" />
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mx-auto w-full max-w-sm">
-        <BrandMark size="compact" className="mb-10" />
         <p className="kx-eyebrow">Begin Your Journey</p>
-        <h1 className="mt-3 font-display text-4xl font-light text-charcoal">Create Account</h1>
+        <h1 className="kx-title kx-title-card mt-3 text-charcoal">Create Account</h1>
         <div className="kx-gold-line mt-5" />
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
-          <div><p className="kx-field-label">Full Name</p><div className="relative"><UserIcon size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={form.full_name} onChange={set('full_name')} className="kx-input pl-7" placeholder="Your name" /></div></div>
-          <div><p className="kx-field-label">Email</p><div className="relative"><Mail size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="email" required value={form.email} onChange={set('email')} className="kx-input pl-7" placeholder="you@email.com" /></div></div>
-          <div><p className="kx-field-label">Phone</p><div className="relative"><Phone size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input value={form.phone} onChange={set('phone')} className="kx-input pl-7" placeholder="03XX-XXXXXXX" /></div></div>
-          <div><p className="kx-field-label">Password</p><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={form.password} onChange={set('password')} className="kx-input pl-7" placeholder="Min 6 characters" /></div></div>
-          <div><p className="kx-field-label">Confirm Password</p><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={form.confirm} onChange={set('confirm')} className="kx-input pl-7" placeholder="Repeat password" /></div></div>
+          <label className="block"><span className="kx-field-label block">Full Name</span><div className="relative"><UserIcon size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={form.full_name} onChange={set('full_name')} className="kx-input pl-7" placeholder="Your name" /></div></label>
+          <label className="block"><span className="kx-field-label block">Email</span><div className="relative"><Mail size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="email" required value={form.email} onChange={set('email')} className="kx-input pl-7" placeholder="you@email.com" /></div></label>
+          <label className="block"><span className="kx-field-label block">Phone</span><div className="relative"><Phone size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input value={form.phone} onChange={set('phone')} className="kx-input pl-7" placeholder="03XX-XXXXXXX" /></div></label>
+          <label className="block"><span className="kx-field-label block">Password</span><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={form.password} onChange={set('password')} className="kx-input pl-7" placeholder="Min 6 characters" /></div></label>
+          <label className="block"><span className="kx-field-label block">Confirm Password</span><div className="relative"><Lock size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input type="password" required value={form.confirm} onChange={set('confirm')} className="kx-input pl-7" placeholder="Repeat password" /></div></label>
           <button type="submit" disabled={busy} className="kx-btn-solid w-full">{busy ? <Loader2 size={14} className="animate-spin" /> : <>Create Account <ArrowRight size={14} /></>}</button>
         </form>
         <div className="my-7 flex items-center gap-4"><div className="h-px flex-1 bg-line" /><span className="text-[10px] uppercase text-ink-mute" style={{ letterSpacing: '0.24em' }}>or</span><div className="h-px flex-1 bg-line" /></div>

@@ -12,9 +12,9 @@ interface RatingMeterProps {
 export default function RatingMeter({ rating, count, size = 14, showCount = true, tone = 'dark' }: RatingMeterProps) {
   const full = Math.floor(rating);
   const empty = 5 - full;
-  const starColor = '#B89B5E';
+  const starColor = tone === 'light' ? 'var(--brand-primary)' : 'var(--gold)';
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2" role="img" aria-label={`Rated ${rating} out of 5`}>
       <div className="flex items-center gap-0.5">
         {Array.from({ length: full }).map((_, i) => (
           <Star key={`f${i}`} size={size} fill={starColor} strokeWidth={0} />

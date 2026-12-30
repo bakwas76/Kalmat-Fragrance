@@ -7,6 +7,8 @@ import { WishlistProvider } from '@/contexts/WishlistContext';
 import { ToastProvider } from '@/contexts/ToastContext';
 import SiteLayout from '@/components/SiteLayout';
 import AdminLayout from '@/components/AdminLayout';
+import BrandLoader from '@/components/common/BrandLoader';
+import Splash from '@/components/common/Splash';
 import type { ReactNode } from 'react';
 
 declare global {
@@ -70,14 +72,7 @@ function AnalyticsTracker() {
 }
 
 function PageLoader() {
-  return (
-    <div className="grid min-h-[60vh] place-items-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink-700 border-t-gold" />
-        <p className="text-xs uppercase tracking-luxe text-ink-500">Loading</p>
-      </div>
-    </div>
-  );
+  return <BrandLoader full />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -106,6 +101,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <Splash />
      <AnalyticsTracker />
       <AuthProvider>
         <ToastProvider>

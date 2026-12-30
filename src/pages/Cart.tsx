@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import PageIntro from '../components/common/PageIntro';
 import { Link, useNavigate } from 'react-router-dom';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { Minus, Plus, X, Tag, ArrowRight, Truck, ShoppingBag } from 'lucide-react';
@@ -17,6 +19,7 @@ export default function Cart() {
   const { items, removeItem, updateQuantity, subtotal, discount, shippingCost, tax, total, appliedCoupon, applyCoupon, removeCoupon } = useCart();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const applyCode = async () => {
     if (!code.trim()) return;
@@ -55,12 +58,9 @@ export default function Cart() {
   return (
     <>
       <Seo title="Your Bag" />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">The Bag</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Your Selection</h1>
-        <div className="kx-gold-line mt-5" />
-
-        <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
+      <PageIntro eyebrow="The Bag" title="Your Selection" variant="rule" />
+      <section className="kx-container pb-16">
+        <div className="grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
           {/* Items */}
           <div>
             {/* Free shipping progress */}
@@ -69,14 +69,15 @@ export default function Cart() {
                 <Truck size={16} className="text-gold" />
                 {remaining > 0 ? <p>Add <span className="font-medium text-charcoal">{formatPrice(remaining)}</span> more for complimentary shipping</p> : <p className="text-gold-deep">You've unlocked complimentary shipping</p>}
               </div>
-              <div className="mt-3 h-1 w-full bg-line">
-                <div className="h-full bg-gold transition-all duration-700" style={{ width: `${progress}%` }} />
+              <div className="mt-3 h-1 w-full overflow-hidden bg-line">
+                <div className="h-full origin-left bg-gold-deep transition-transform duration-700" style={{ transform: `scaleX(${progress / 100})` }} />
               </div>
             </div>
 
+            <AnimatePresence initial={false}>
             {items.map((item) => (
-              <div key={`${item.product.id}-${item.variant?.id ?? 'default'}`} className="group flex gap-5 border-b border-line-soft py-6">
-                <Link to={`/product/${item.product.slug}`} className="kx-img-frame h-32 w-24 shrink-0 border border-line bg-ivory-2">
+              <motion.div layout={!reduceMotion} exit={reduceMotion ? undefined : { opacity: 0, x: -60, height: 0, paddingTop: 0, paddingBottom: 0, overflow: 'hidden' }} transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} key={`${item.product.id}-${item.variant?.id ?? 'default'}`} className="group flex gap-5 border-b border-line-soft py-6">
+                <Link to={`/product/${item.product.slug}`} className="kx-img-frame kx-arch h-32 w-24 shrink-0 bg-ivory-2">
                   {item.product.image_url ? (
                     <img src={item.product.image_url} alt={item.product.name} className="kx-img-zoom h-full w-full object-cover" />
                   ) : (
@@ -89,27 +90,28 @@ export default function Cart() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-[10px] uppercase text-ink-mute" style={{ letterSpacing: '0.24em' }}>{item.product.brand}</p>
-                      <Link to={`/product/${item.product.slug}`} className="font-display text-xl text-charcoal transition-colors hover:text-gold-deep">{item.product.name}</Link>
+                      <Link to={`/product/${item.product.slug}`} className="font-brand text-xl text-charcoal transition-colors hover:text-gold-deep">{item.product.name}</Link>
                       <p className="mt-1 text-xs text-ink-mute">{(item.variant?.size_label || `${item.product.volume_ml}ml`)} · {item.product.gender}</p>
                     </div>
-                    <button onClick={() => removeItem(item.product.id, item.variant?.id ?? null)} className="text-ink-mute transition-colors hover:text-danger"><X size={18} /></button>
+                    <button aria-label={`Remove ${item.product.name}`} onClick={() => removeItem(item.product.id, item.variant?.id ?? null)} className="grid h-10 w-10 shrink-0 place-items-center text-ink-mute transition-colors hover:text-danger"><X size={18} /></button>
                   </div>
                   <div className="mt-auto flex items-center justify-between pt-4">
                     <div className="flex items-center border border-line">
-                      <button onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.variant?.id ?? null)} className="grid h-9 w-9 place-items-center text-charcoal transition-colors hover:text-gold-deep"><Minus size={13} /></button>
+                      <button aria-label="Decrease quantity" onClick={() => updateQuantity(item.product.id, item.quantity - 1, item.variant?.id ?? null)} className="grid h-9 w-9 place-items-center text-charcoal transition-colors hover:text-gold-deep"><Minus size={13} /></button>
                       <span className="w-9 text-center text-sm">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.variant?.id ?? null)} disabled={item.quantity >= getCartItemStock(item)} className="grid h-9 w-9 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Plus size={13} /></button>
+                      <button aria-label="Increase quantity" onClick={() => updateQuantity(item.product.id, item.quantity + 1, item.variant?.id ?? null)} disabled={item.quantity >= getCartItemStock(item)} className="grid h-9 w-9 place-items-center text-charcoal transition-colors hover:text-gold-deep disabled:opacity-30"><Plus size={13} /></button>
                     </div>
                     <span className="font-display text-lg text-charcoal">{formatPrice(getCartItemPrice(item) * item.quantity)}</span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
+            </AnimatePresence>
           </div>
 
           {/* Summary */}
           <div className="lg:sticky lg:top-28 lg:self-start">
-            <div className="border border-line bg-white p-8">
+            <div className="border-t-4 border-gold-deep bg-bg-card p-6 shadow-elevate sm:p-8">
               <h2 className="font-display text-2xl text-charcoal">Order Summary</h2>
               <div className="kx-rule mt-5" />
 
@@ -129,7 +131,7 @@ export default function Cart() {
                 <div className="mt-6">
                   <p className="kx-field-label">Promo Code</p>
                   <div className="flex gap-2">
-                    <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyCode()} placeholder="Enter code" className="kx-input text-sm uppercase" />
+                    <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && applyCode()} placeholder="Enter code" aria-label="Promo code" className="kx-input min-w-0 text-sm uppercase" />
                     <button onClick={applyCode} disabled={busy} className="kx-btn-ghost px-5 py-3">{busy ? '...' : 'Apply'}</button>
                   </div>
                 </div>

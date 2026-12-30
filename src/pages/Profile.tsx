@@ -1,3 +1,5 @@
+import EmptyGraphic from '../components/EmptyGraphic';
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { User, MapPin, Plus, Trash2, Check, Loader2, Star, Phone, Mail, Camera } from 'lucide-react';
@@ -150,12 +152,9 @@ export default function Profile() {
   return (
     <>
       <Seo title="Profile" />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">Account Settings</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">My Profile</h1>
-        <div className="kx-gold-line mt-5" />
-
-        <div className="mt-12 grid gap-10 lg:grid-cols-2 lg:gap-16">
+      <PageIntro eyebrow="Account Settings" title="My Profile" variant="rule" />
+      <section className="kx-container pb-16">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
           {/* Profile */}
           <div>
             <div className="flex items-center gap-3"><User className="h-5 w-5 text-gold" /><h2 className="font-display text-2xl text-charcoal">Personal Information</h2></div>
@@ -192,8 +191,8 @@ export default function Profile() {
   </label>
 </div>
             <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="mt-6 space-y-5">
-              <div><p className="kx-field-label">Full Name</p><input {...profileForm.register('full_name')} className="kx-input" /></div>
-              <div><p className="kx-field-label">Phone</p><input {...profileForm.register('phone')} className="kx-input" placeholder="03XX-XXXXXXX" /></div>
+              <label className="block"><span className="kx-field-label block">Full Name</span><input {...profileForm.register('full_name')} className="kx-input" /></label>
+              <label className="block"><span className="kx-field-label block">Phone</span><input {...profileForm.register('phone')} className="kx-input" placeholder="03XX-XXXXXXX" /></label>
               <div className="flex items-center gap-3 pt-2 text-sm text-ink-mute"><Mail size={15} /><span>{user.email}</span></div>
               <button type="submit" disabled={savingProfile} className="kx-btn-solid">{savingProfile ? <><Loader2 size={14} className="animate-spin" /> Saving...</> : <><Check size={14} /> Save Changes</>}</button>
             </form>
@@ -209,13 +208,13 @@ export default function Profile() {
             {showAddrForm ? (
               <form onSubmit={addrForm.handleSubmit(onAddrSubmit)} className="mt-6 space-y-4 border border-line bg-ivory-2 p-5">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div><p className="kx-field-label">Label</p><input {...addrForm.register('label', { required: true })} className="kx-input" placeholder="Home, Office..." /></div>
-                  <div><p className="kx-field-label">Recipient Name</p><input {...addrForm.register('full_name', { required: true })} className="kx-input" /></div>
-                  <div><p className="kx-field-label">Phone</p><input {...addrForm.register('phone', { required: true })} className="kx-input" placeholder="03XX-XXXXXXX" /></div>
-                  <div><p className="kx-field-label">Postal Code</p><input {...addrForm.register('postal_code', { required: true })} className="kx-input" /></div>
+                  <label className="block"><span className="kx-field-label block">Label</span><input {...addrForm.register('label', { required: true })} className="kx-input" placeholder="Home, Office..." /></label>
+                  <label className="block"><span className="kx-field-label block">Recipient Name</span><input {...addrForm.register('full_name', { required: true })} className="kx-input" /></label>
+                  <label className="block"><span className="kx-field-label block">Phone</span><input {...addrForm.register('phone', { required: true })} className="kx-input" placeholder="03XX-XXXXXXX" /></label>
+                  <label className="block"><span className="kx-field-label block">Postal Code</span><input {...addrForm.register('postal_code', { required: true })} className="kx-input" /></label>
                 </div>
-                <div><p className="kx-field-label">Street Address</p><input {...addrForm.register('address_line', { required: true })} className="kx-input" placeholder="House #, Street, Area" /></div>
-                <div><p className="kx-field-label">City</p><select {...addrForm.register('city', { required: true })} className="kx-select" defaultValue=""><option value="" disabled>Select city</option>{PAKISTAN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+                <label className="block"><span className="kx-field-label block">Street Address</span><input {...addrForm.register('address_line', { required: true })} className="kx-input" placeholder="House #, Street, Area" /></label>
+                <label className="block"><span className="kx-field-label block">City</span><select {...addrForm.register('city', { required: true })} className="kx-select" defaultValue=""><option value="" disabled>Select city</option>{PAKISTAN_CITIES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft"><input type="checkbox" {...addrForm.register('is_default')} className="h-4 w-4 accent-gold" /> Set as default address</label>
                 <div className="flex gap-3">
                   <button type="submit" disabled={savingAddr} className="kx-btn-solid flex-1">{savingAddr ? <Loader2 size={14} className="animate-spin" /> : 'Save'}</button>
@@ -223,11 +222,11 @@ export default function Profile() {
                 </div>
               </form>
             ) : addresses.length === 0 ? (
-              <div className="mt-6 border border-line bg-ivory-2 py-12 text-center"><MapPin size={28} className="mx-auto text-gold/30" /><p className="mt-4 text-sm text-ink-mute">No saved addresses</p></div>
+              <div className="mt-6 border border-line bg-ivory-2 py-12 text-center"><EmptyGraphic icon={MapPin} className="mx-auto" /><p className="mt-4 text-sm text-ink-mute">No saved addresses</p></div>
             ) : (
               <div className="mt-6 space-y-4">
                 {addresses.map((a) => (
-                  <div key={a.id} className="group border border-line bg-white p-5">
+                  <div key={a.id} className="group border border-line bg-bg-card p-5">
                     <div className="flex items-start justify-between">
                       <div><p className="text-sm font-medium text-charcoal">{a.label} {a.is_default && <span className="ml-2 text-[10px] uppercase text-gold-deep" style={{ letterSpacing: '0.2em' }}>Default</span>}</p><p className="mt-1 text-sm font-light text-ink-soft">{a.full_name} · {a.phone}</p><p className="mt-1 text-sm font-light text-ink-soft">{a.address_line}, {a.city}</p></div>
                       <div className="flex gap-2 opacity-0 transition-opacity group-hover:opacity-100">

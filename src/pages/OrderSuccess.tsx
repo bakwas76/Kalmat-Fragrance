@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { CheckCircle2, Download, MessageCircle, Clock, ArrowRight, Loader2, Package, Check } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Download, MessageCircle, Clock, ArrowRight, Loader2, Package, Check } from 'lucide-react';
 import Seo from '@/components/Seo';
 import { formatPrice, formatDateTime } from '@/lib/format';
 
@@ -53,6 +53,7 @@ function buildAdminWhatsAppUrl(order: LastOrder): string {
 }
 
 export default function OrderSuccess() {
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const [order, setOrder] = useState<LastOrder | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -104,9 +105,12 @@ export default function OrderSuccess() {
       <Seo title="Order Confirmed" />
       <section className="kx-container py-20 lg:py-28">
         <div className="mx-auto max-w-xl text-center">
-          <motion.div initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="mx-auto grid h-20 w-20 place-items-center rounded-full border border-gold/30 bg-gold/5">
-            <CheckCircle2 size={36} className="text-gold" strokeWidth={1.2} />
-          </motion.div>
+          <div className="kx-wine kx-citron-text mx-auto grid h-32 w-28 place-items-center rounded-t-[999px] pt-4">
+            <svg viewBox="0 0 64 64" className="h-16 w-16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <motion.circle cx="32" cy="32" r="28" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
+              <motion.path d="M20 33l8 8 17-18" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, delay: 0.8 }} />
+            </svg>
+          </div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
             <p className="mt-8 text-[10px] uppercase text-gold-deep" style={{ letterSpacing: '0.4em' }}>Order Confirmed</p>
             <h1 className="mt-4 font-display text-5xl font-light text-charcoal">Thank You{order.customerName ? `, ${order.customerName.split(' ')[0]}` : ''}</h1>

@@ -24,11 +24,11 @@ export default function CookieConsent() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[100] border-t border-line bg-charcoal p-5 sm:p-6">
+    <div className="fixed bottom-0 left-0 right-0 z-[100] kx-wine border-t border-ivory/20 p-5 sm:p-6">
       <div className="kx-container flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs font-light leading-relaxed text-ivory sm:max-w-2xl">
           We use cookies to enhance your browsing experience and analyze our traffic. By clicking "Accept", you consent to our use of cookies. Read our{' '}
-          <Link to="/privacy-policy" className="text-gold-light underline hover:text-gold">
+          <Link to="/privacy-policy" className="kx-citron-text underline">
             Privacy Policy
           </Link>{' '}
           to learn more.
@@ -36,14 +36,14 @@ export default function CookieConsent() {
         <div className="flex shrink-0 gap-3">
           <button
   onClick={decline}
-  className="border border-ivory px-5 py-2.5 text-[10px] uppercase text-ivory transition-colors hover:text-gold-light"
+  className="border border-ivory px-5 py-2.5 text-[10px] uppercase text-ivory transition-colors hover:bg-ivory/10"
   style={{ letterSpacing: '0.2em' }}
 >
   Decline
 </button>
           <button
             onClick={accept}
-            className="bg-gold px-5 py-2.5 text-[10px] uppercase text-charcoal transition-colors hover:bg-gold-light"
+            className="bg-ivory px-5 py-2.5 text-[10px] uppercase text-charcoal transition-colors hover:bg-ivory-2"
             style={{ letterSpacing: '0.2em' }}
           >
             Accept

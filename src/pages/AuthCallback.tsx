@@ -51,10 +51,12 @@ export default function AuthCallback() {
   }, [navigate]);
 
   return (
-    <div className="grid min-h-screen place-items-center bg-ivory">
+    <div className="grid min-h-screen place-items-center bg-ivory px-5">
       <Seo title="Authenticating" />
       <div className="text-center">
-        <BrandMark size="compact" className="mb-8 justify-center" />
+        <div className="kx-wine mx-auto mb-10 w-fit rounded-t-[999px] px-8 pb-6 pt-12">
+          <BrandMark size="compact" />
+        </div>
         {error ? (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-md">
             <AlertCircle size={40} className="mx-auto text-danger" strokeWidth={1.2} />

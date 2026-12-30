@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Breadcrumbs from '@/components/Breadcrumbs';
@@ -133,21 +134,13 @@ export default function About() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_FAQ_SCHEMA) }} />
       <Breadcrumbs items={[{ label: 'About' }]} />
 
-      {/* Hero */}
-      <section className="relative min-h-[52vh] overflow-hidden bg-charcoal">
-        <div className="absolute inset-0 kx-grain-dark opacity-40" />
-        <div className="absolute left-1/2 top-1/2 h-[50vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/8 blur-[120px]" />
-        <div className="kx-container relative flex min-h-[52vh] flex-col items-center justify-center pt-20 text-center">
-          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-[10px] uppercase text-gold-light" style={{ letterSpacing: '0.5em' }}>Our Story</motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }} className="mt-5 font-display text-5xl font-light text-ivory sm:text-6xl lg:text-7xl">The Art of Luxury Perfumery</motion.h1>
-          <div className="kx-center-rule mt-7"><span className="text-gold-light/60">✦</span></div>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.4 }} className="mx-auto mt-6 max-w-xl text-sm font-light leading-relaxed text-ivory">
-            <strong className="font-medium text-ivory">In short:</strong> Kalmat Fragrance is a Karachi-based
-            perfume house that hand-blends every oud, rose, and amber fragrance in small batches at our own
-            atelier — born from a passion for rare essences and the ancient craft of perfumery.
-          </motion.p>
-        </div>
-      </section>
+      <PageIntro eyebrow="Our Story" title="The Art of Luxury Perfumery" variant="arch" tone="wine">
+        <p>
+          <strong className="font-medium kx-citron-text">In short:</strong> Kalmat Fragrance is a Karachi-based
+          perfume house that hand-blends every oud, rose, and amber fragrance in small batches at our own
+          atelier — born from a passion for rare essences and the ancient craft of perfumery.
+        </p>
+      </PageIntro>
 
       {/* Story */}
       <section className="kx-section">
@@ -182,15 +175,8 @@ export default function About() {
               </p>
             </div>
             <div className="relative">
-              <div className="absolute -inset-6 bg-gold/5 blur-3xl" />
-              <div className="kx-img-frame relative aspect-[4/5] border border-line">
-                <div className="kx-img-frame relative aspect-[4/5] overflow-hidden border border-line">
-  <img
-    src="/atelier.png"
-    alt="Kalmat Fragrance Atelier"
-    className="h-full w-full object-cover"
-  />
-</div>
+              <div className="kx-arch relative aspect-[4/5] overflow-hidden">
+                <img src="/atelier.png" alt="Kalmat Fragrance Atelier" className="h-full w-full object-cover" />
               </div>
               <div className="absolute -bottom-5 -left-5 grid h-24 w-24 place-items-center border border-gold/30 bg-ivory shadow-elevate"><span className="font-display text-4xl italic text-gold">K</span></div>
             </div>
@@ -204,10 +190,10 @@ export default function About() {
           <SectionTitle eyebrow="What We Stand For" title="Our Principles" subtitle="Four values that guide every composition we create." />
           <div className="mt-14 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             {VALUES.map((v, i) => (
-              <motion.div key={v.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.1 }} className="group border border-line bg-white p-8 transition-all duration-500 hover:border-gold/40 hover:shadow-elevate">
-                <v.Icon className="h-8 w-8 text-gold transition-transform duration-500 group-hover:scale-110" strokeWidth={1.2} />
+              <motion.div key={v.title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.1 }} className="group kx-arch border border-line bg-bg-card px-8 pb-8 pt-16 text-center transition-all duration-500 hover:border-gold/40 hover:shadow-elevate">
+                <v.Icon className="mx-auto h-8 w-8 text-gold transition-transform duration-500 group-hover:scale-110" strokeWidth={1.2} />
                 <h3 className="mt-5 font-display text-xl text-charcoal">{v.title}</h3>
-                <div className="kx-gold-line mt-3" />
+                <div className="kx-gold-line mx-auto mt-3" />
                 <p className="mt-4 text-sm font-light leading-relaxed text-ink-soft">{v.desc}</p>
               </motion.div>
             ))}
@@ -226,7 +212,7 @@ export default function About() {
         </p>
         <div className="mt-6 max-w-3xl overflow-hidden border border-line">
           <table className="w-full text-left text-sm">
-            <thead className="bg-white">
+            <thead className="bg-bg-card">
               <tr>
                 <th className="p-4 font-display text-charcoal">Type</th>
                 <th className="p-4 font-display text-charcoal">Concentration</th>
@@ -310,7 +296,7 @@ export default function About() {
           <div className="kx-gold-line mt-5" />
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {ABOUT_FAQS.map((faq) => (
-              <div key={faq.question} className="border border-line bg-white p-7">
+              <div key={faq.question} className="border border-line bg-bg-card p-7">
                 <h3 className="text-sm font-medium text-charcoal">{faq.question}</h3>
                 <p className="mt-2 text-sm font-light leading-relaxed text-ink-mute">{faq.answer}</p>
               </div>

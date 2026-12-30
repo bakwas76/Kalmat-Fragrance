@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { gsap, useMotion } from '@/lib/motion';
 
 const FAQS = [
   {
@@ -43,42 +44,40 @@ const faqSchema = {
 
 export default function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Motion: questions file in from the right; answers expand in place.
+  useMotion(root, () => {
+    gsap.from('[data-q]', { x: 32, opacity: 0, duration: 0.6, stagger: 0.06, ease: 'power2.out', scrollTrigger: { trigger: root.current, start: 'top 80%' } });
+  });
 
   return (
-    <div className="mt-16">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-      />
-      <p className="kx-eyebrow">Questions & Answers</p>
-      <h2 className="mt-3 font-display text-3xl font-light text-charcoal">Frequently Asked Questions</h2>
-      <div className="kx-gold-line mt-5" />
+    <div ref={root}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <h2 className="font-display text-4xl text-charcoal sm:text-5xl">Frequently asked questions</h2>
 
-      <div className="mt-10 divide-y divide-line">
+      <div className="mt-10 border-t border-gold/35">
         {FAQS.map((faq, i) => {
           const isOpen = openIndex === i;
           return (
-            <div key={i} className="py-5">
-              <h3 className="m-0">
+            <div key={faq.question} data-q className="border-b border-gold/35">
+              <h3 className="m-0 font-body">
                 <button
                   onClick={() => setOpenIndex(isOpen ? null : i)}
-                  className="flex w-full items-center justify-between text-left text-sm font-medium text-charcoal"
+                  className="group flex min-h-[64px] w-full items-center justify-between gap-4 py-4 text-left font-body text-base font-medium text-charcoal"
                   aria-expanded={isOpen}
                 >
                   {faq.question}
-                  <ChevronDown
-                    size={16}
-                    className={`shrink-0 text-gold transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
-                  />
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold transition-all duration-300 ${isOpen ? 'rotate-45 bg-gold text-ivory' : 'text-gold group-hover:bg-gold/10'}`}>
+                    <Plus size={16} />
+                  </span>
                 </button>
               </h3>
-              {/* Answer is a direct sibling of the h3 (not nested inside the button) and
-                  always stays in the DOM (grid-rows collapse) so search engines and AI
-                  crawlers can read it immediately after the question heading. */}
-              <div
-                className={`grid transition-all duration-300 ${isOpen ? 'mt-3 grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
-              >
-                <p className="overflow-hidden text-sm font-light leading-relaxed text-ink-mute">{faq.answer}</p>
+              {/* The answer stays in the DOM (grid-rows collapse) so crawlers can read it. */}
+              <div className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+                <div className="overflow-hidden">
+                  <p className="pb-5 pr-12 text-sm leading-relaxed text-ink-soft">{faq.answer}</p>
+                </div>
               </div>
             </div>
           );

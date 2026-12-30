@@ -56,7 +56,16 @@ if (!settings) return null;
 
 if (!settings.enabled || !settings.text.trim()) return null;
 
-return <BannerView settings={settings} />;
+// The original black/gold default is shown in brand colours; any other
+// colour chosen in Admin is respected as-is.
+const legacy =
+  settings.bg_color.toLowerCase() === '#080808' && settings.text_color.toLowerCase() === '#c9a227';
+
+return (
+  <div className="kx-anim-slide-down kx-bar">
+    <BannerView settings={legacy ? { ...settings, bg_color: '#A10B2B', text_color: '#F5F5B8' } : settings} />
+  </div>
+);
   
 }
 

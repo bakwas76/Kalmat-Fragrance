@@ -112,8 +112,10 @@ const save = async () => {
     id: 1,
     enabled: settings.enabled,
     text: settings.text,
-    bg_color: settings.bg_color,
-    text_color: settings.text_color,
+    // Same mapping as the storefront, so the preview matches what visitors see.
+    ...(settings.bg_color.toLowerCase() === '#080808' && settings.text_color.toLowerCase() === '#c9a227'
+      ? { bg_color: '#A10B2B', text_color: '#F5F5B8' }
+      : { bg_color: settings.bg_color, text_color: settings.text_color }),
     font_size: settings.font_size,
     font_weight: settings.font_weight,
     height: settings.height,

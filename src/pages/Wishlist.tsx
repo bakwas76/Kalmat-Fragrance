@@ -1,3 +1,4 @@
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ArrowRight } from 'lucide-react';
@@ -33,18 +34,15 @@ export default function Wishlist() {
     <>
       <Seo title="Wishlist" />
       <Breadcrumbs items={[{ label: 'Wishlist' }]} />
-      <section className="kx-container py-12 lg:py-16">
-        <p className="kx-eyebrow">Saved For Later</p>
-        <h1 className="mt-3 font-display text-5xl font-light text-charcoal">Your Wishlist</h1>
-        <div className="kx-gold-line mt-5" />
-
+      <PageIntro eyebrow="Saved For Later" title="Your Wishlist" variant="rule" />
+      <section className="kx-container pb-16">
         {loading ? (
-          <div className="mt-14 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-4 lg:gap-7">
-            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="aspect-[4/5] animate-pulse bg-ivory-2" />)}
+          <div data-loading className="mt-14 grid grid-cols-2 gap-5 sm:gap-6 lg:grid-cols-4 lg:gap-7">
+            {Array.from({ length: 4 }).map((_, i) => <div key={i} className="aspect-[4/5] kx-skeleton" />)}
           </div>
         ) : dbProducts.length === 0 ? (
           <div className="py-24 text-center">
-            <EmptyGraphic className="mx-auto" />
+            <EmptyGraphic icon={Heart} className="mx-auto" />
             <h2 className="mt-8 font-display text-3xl font-light text-charcoal">Your Wishlist Awaits</h2>
             <p className="mt-4 text-sm text-ink-soft">Save the fragrances you love to revisit them anytime.</p>
             <Link to="/shop" className="kx-btn-solid mt-10">Discover Fragrances <ArrowRight size={14} /></Link>

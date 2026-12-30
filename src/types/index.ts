@@ -70,6 +70,8 @@ export interface Product {
   hover_image_url: string | null;
   created_at: string;
   product_variants?: ProductVariant[];
+  /** alias used by `variants:product_variants(*)` selects */
+  variants?: ProductVariant[];
 }
 
 export interface ProductWithRelations extends Product {

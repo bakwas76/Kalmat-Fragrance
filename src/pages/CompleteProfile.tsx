@@ -5,7 +5,6 @@ import { User as UserIcon, Phone, Loader2, ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
-import BrandMark from '@/components/BrandMark';
 import Seo from '@/components/Seo';
 import { AuthSplit } from './Login';
 
@@ -47,14 +46,13 @@ export default function CompleteProfile() {
     <AuthSplit>
       <Seo title="Complete Profile" />
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mx-auto w-full max-w-sm">
-        <BrandMark size="compact" className="mb-10" />
         <p className="kx-eyebrow">Almost There</p>
-        <h1 className="mt-3 font-display text-4xl font-light text-charcoal">Complete Your Profile</h1>
+        <h1 className="kx-title kx-title-card mt-3 text-charcoal">Complete Your Profile</h1>
         <div className="kx-gold-line mt-5" />
         <p className="mt-5 text-sm font-light text-ink-soft">Tell us a bit more so we can personalize your Kalmat experience.</p>
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
-          <div><p className="kx-field-label">Full Name</p><div className="relative"><UserIcon size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="kx-input pl-7" placeholder="Your name" /></div></div>
-          <div><p className="kx-field-label">Phone Number</p><div className="relative"><Phone size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={phone} onChange={(e) => setPhone(e.target.value)} className="kx-input pl-7" placeholder="03XX-XXXXXXX" /></div></div>
+          <label className="block"><span className="kx-field-label block">Full Name</span><div className="relative"><UserIcon size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="kx-input pl-7" placeholder="Your name" /></div></label>
+          <label className="block"><span className="kx-field-label block">Phone Number</span><div className="relative"><Phone size={15} className="absolute left-0 top-3.5 text-ink-mute" /><input required value={phone} onChange={(e) => setPhone(e.target.value)} className="kx-input pl-7" placeholder="03XX-XXXXXXX" /></div></label>
           <button type="submit" disabled={busy} className="kx-btn-solid w-full">{busy ? <Loader2 size={14} className="animate-spin" /> : <>Continue <ArrowRight size={14} /></>}</button>
         </form>
       </motion.div>

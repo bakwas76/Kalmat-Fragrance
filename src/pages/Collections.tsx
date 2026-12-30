@@ -1,8 +1,10 @@
+import EmptyGraphic from '../components/EmptyGraphic';
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { motion } from 'framer-motion';
-import { ArrowRight, Image as ImageIcon } from 'lucide-react';
+import { ArrowRight, Image as ImageIcon, PackageOpen } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Collection, Product } from '@/types';
 import ProductTile from '@/components/ProductTile';
@@ -166,42 +168,13 @@ export default function Collections() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(COLLECTIONS_FAQ_SCHEMA) }} />
       <Breadcrumbs items={[{ label: 'Collections' }]} />
 
-      {/* Hero Section */}
-      <section className="relative min-h-[56vh] overflow-hidden bg-charcoal">
-        <div className="absolute inset-0 kx-grain-dark opacity-40" />
-        <div className="absolute left-1/2 top-1/2 h-[50vh] w-[70vh] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/8 blur-[120px]" />
-        <div className="kx-container relative flex min-h-[56vh] flex-col items-center justify-center pt-20 text-center">
-          <motion.p
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-[10px] uppercase text-gold-light tracking-[0.5em]"
-          >
-            Curated Worlds
-          </motion.p>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-5 font-display text-5xl font-light text-ivory sm:text-6xl lg:text-7xl"
-          >
-            Our Collections
-          </motion.h1>
-          <div className="kx-center-rule mt-7">
-            <span className="text-gold-light/60">✦</span>
-          </div>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="mx-auto mt-6 max-w-xl text-sm font-light leading-relaxed text-ivory"
-          >
-            <strong className="font-medium text-ivory">In short:</strong> browse curated, gift-ready
-            perfume sets grouped by mood and note family below, open a collection to see what's
-            inside, and every order ships nationwide across Pakistan with a trackable courier link.
-          </motion.p>
-        </div>
-      </section>
+      <PageIntro eyebrow="Curated Worlds" title="Our Collections" variant="letters" tone="wine">
+        <p>
+          <strong className="font-medium kx-citron-text">In short:</strong> browse curated, gift-ready
+          perfume sets grouped by mood and note family below, open a collection to see what's
+          inside, and every order ships nationwide across Pakistan with a trackable courier link.
+        </p>
+      </PageIntro>
 
       {/* Editorial Collection Cards */}
       {collections.length > 0 && (
@@ -225,7 +198,7 @@ export default function Collections() {
                     {col.image_url ? (
                       <img src={col.image_url} alt={col.name} className="kx-img-zoom h-full w-full object-cover" />
                     ) : (
-                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-[#F3ECE0] to-[#E6DCCB]">
+                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-ivory-2 to-ivory-3">
                         <ImageIcon size={36} className="text-gold/25" />
                       </div>
                     )}
@@ -242,7 +215,7 @@ export default function Collections() {
                       Collection
                     </p>
                     <h3
-                      className="mt-2 font-display text-2xl sm:text-3xl lg:text-4xl"
+                      className="mt-2 font-brand text-2xl sm:text-3xl lg:text-4xl"
                       style={{
                         color: col.name_color || '#FFFFFF',
                         textShadow: '0 2px 8px rgba(0,0,0,0.4)',
@@ -291,6 +264,7 @@ export default function Collections() {
               </div>
             ) : products.length === 0 ? (
               <div className="mt-12 py-16 text-center">
+                <EmptyGraphic icon={PackageOpen} className="mx-auto mb-6" />
                 <p className="font-display text-2xl text-charcoal">No fragrances in this collection yet</p>
                 <Link to="/shop" className="kx-btn-ghost mt-6 inline-block">
                   Browse All Fragrances
@@ -391,7 +365,7 @@ export default function Collections() {
           <div className="kx-gold-line mt-5" />
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {COLLECTIONS_FAQS.map((faq) => (
-              <div key={faq.question} className="border border-line bg-white p-7">
+              <div key={faq.question} className="border border-line bg-bg-card p-7">
                 <h3 className="text-sm font-medium text-charcoal">{faq.question}</h3>
                 <p className="mt-2 text-sm font-light leading-relaxed text-ink-mute">{faq.answer}</p>
               </div>

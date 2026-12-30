@@ -1,9 +1,11 @@
-import { useState, useRef } from 'react';
+import EmptyGraphic from '../components/EmptyGraphic';
+import { useState, useRef, useEffect } from 'react';
+import { getLenis } from '../lib/scroll';
 import { Link, useNavigate } from 'react-router-dom';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
-import { Lock, Banknote, ChevronRight, Loader2, Smartphone, MessageCircle, Upload, X, Copy, Check } from 'lucide-react';
+import { Lock, Banknote, ChevronRight, Loader2, Smartphone, MessageCircle, Upload, X, Copy, Check, ShoppingBag } from 'lucide-react';
 import type { AddressData, OrderItem, PaymentMethod } from '@/types';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -56,6 +58,7 @@ export default function Checkout() {
         <Seo title="Checkout" />
         <Breadcrumbs items={[{ label: 'Checkout' }]} />
         <div className="kx-container py-32 text-center">
+          <EmptyGraphic icon={ShoppingBag} className="mx-auto mb-8" />
           <h1 className="font-display text-4xl font-light text-charcoal">Your Bag is Empty</h1>
           <p className="mt-4 text-sm text-ink-soft">Add a fragrance before checking out.</p>
           <Link to="/shop" className="kx-btn-solid mt-8">Browse Fragrances</Link>
@@ -160,10 +163,10 @@ export default function Checkout() {
         <div className="flex items-center gap-2 text-[10px] uppercase text-ink-mute" style={{ letterSpacing: '0.2em' }}>
           <Link to="/cart" className="hover:text-gold-deep">Bag</Link><ChevronRight size={12} /><span className="text-charcoal">Checkout</span>
         </div>
-        <h1 className="mt-4 font-display text-5xl font-light text-charcoal">Checkout</h1>
-        <div className="kx-gold-line mt-5" />
+        <h1 className="kx-title kx-title-card mt-4 text-charcoal">Checkout</h1>
+        <CheckoutSteps />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-12 grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-14">
+        <form onSubmit={handleSubmit(onSubmit)} className="mt-8 grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-14">
           <div className="space-y-10">
             {/* Contact */}
             <FormSection num="01" title="Contact Information">
@@ -284,7 +287,7 @@ export default function Checkout() {
 
           {/* Summary */}
           <div className="lg:sticky lg:top-28 lg:self-start">
-            <div className="border border-line bg-white p-7">
+            <div className="border border-line bg-bg-card p-7">
               <h2 className="font-display text-xl text-charcoal">Order Summary</h2>
               <div className="kx-rule mt-4" />
               <div className="mt-5 space-y-4">
@@ -293,7 +296,7 @@ export default function Checkout() {
                     <div className="h-16 w-12 shrink-0 overflow-hidden border border-line bg-ivory-2">
                       {item.product.image_url ? <img src={item.product.image_url} alt={item.product.name} className="h-full w-full object-cover" /> : <div className="h-full w-full" style={{ background: 'var(--ivory-3)' }} />}
                     </div>
-                    <div className="flex-1"><p className="text-sm text-charcoal line-clamp-1">{item.product.name}</p><p className="text-xs text-ink-mute">Qty {item.quantity} · {item.variant?.size_label || `${item.product.volume_ml}ml`}</p></div>
+                    <div className="flex-1"><p className="font-brand text-base text-charcoal line-clamp-1">{item.product.name}</p><p className="text-xs text-ink-mute">Qty {item.quantity} · {item.variant?.size_label || `${item.product.volume_ml}ml`}</p></div>
                     <span className="text-sm text-charcoal">{formatPrice((item.variant?.price ?? item.product.price) * item.quantity)}</span>
                   </div>
                 ))}
@@ -322,11 +325,58 @@ export default function Checkout() {
   );
 }
 
+const STEPS = ['Contact', 'Shipping', 'Billing', 'Payment'];
+
+/** Progress rail: highlights the section currently being filled in or viewed. */
+function CheckoutSteps() {
+  const [current, setCurrent] = useState(0);
+  useEffect(() => {
+    const els = STEPS.map((_, i) => document.getElementById(`checkout-0${i + 1}`));
+    const onScroll = () => {
+      let active = 0;
+      els.forEach((el, i) => { if (el && el.getBoundingClientRect().top < window.innerHeight * 0.4) active = i; });
+      setCurrent(active);
+    };
+    const onFocus = (e: FocusEvent) => {
+      const i = els.findIndex((el) => el?.contains(e.target as Node));
+      if (i >= 0) setCurrent(i);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('focusin', onFocus);
+    return () => { window.removeEventListener('scroll', onScroll); document.removeEventListener('focusin', onFocus); };
+  }, []);
+
+  return (
+    <nav aria-label="Checkout steps" className="mt-6 grid grid-cols-4 gap-2">
+      {STEPS.map((step, i) => (
+        <button
+          key={step}
+          type="button"
+          aria-current={i === current ? 'step' : undefined}
+          onClick={() => {
+            const el = document.getElementById(`checkout-0${i + 1}`);
+            if (!el) return;
+            const lenis = getLenis();
+            if (lenis) lenis.scrollTo(el, { offset: -110 });
+            else el.scrollIntoView();
+          }}
+          className="text-left"
+        >
+          <span className="block h-1 overflow-hidden bg-line">
+            <span className={`block h-full origin-left bg-gold-deep transition-transform duration-500 ${i <= current ? 'scale-x-100' : 'scale-x-0'}`} />
+          </span>
+          <span className={`mt-2 block text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.24em] ${i === current ? 'text-gold-deep' : 'text-ink-mute'}`}>{step}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 function FormSection({ num, title, children }: { num: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-line pt-8">
+    <div id={`checkout-${num}`} className="scroll-mt-28 border-t border-line pt-8">
       <div className="mb-6 flex items-center gap-3">
-        <span className="font-display text-sm italic text-gold/50">{num}</span>
+        <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-gold-deep font-body text-xs text-bg">{Number(num)}</span>
         <h2 className="font-display text-2xl text-charcoal">{title}</h2>
       </div>
       {children}
@@ -336,11 +386,11 @@ function FormSection({ num, title, children }: { num: string; title: string; chi
 
 function Field({ label, error, children, className = '' }: { label: string; error?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={className}>
-      <p className="kx-field-label">{label}</p>
+    <label className={`block ${className}`}>
+      <span className="kx-field-label block">{label}</span>
       {children}
-      {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
-    </div>
+      {error && <span role="alert" className="mt-1.5 block text-xs text-danger">{error}</span>}
+    </label>
   );
 }
 

@@ -1,7 +1,9 @@
+import EmptyGraphic from '../components/EmptyGraphic';
+import PageIntro from '../components/common/PageIntro';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { SlidersHorizontal, X, ChevronDown, Search } from 'lucide-react';
+import { SlidersHorizontal, X, ChevronDown, Search, SearchX } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import type { Product, Category, Collection } from '@/types';
@@ -266,19 +268,13 @@ return (
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(SHOP_FAQ_SCHEMA) }} />
       <Breadcrumbs items={[{ label: 'Shop' }]} />
 
-      {/* Page header */}
-      <section className="border-b border-line bg-ivory-2 pt-14 pb-10 lg:pt-20 lg:pb-14">
-        <div className="kx-container">
-          <p className="kx-eyebrow">The Boutique</p>
-          <h1 className="mt-3 font-display text-5xl font-light text-charcoal sm:text-6xl">{q ? `Results for "${q}"` : 'Shop All Fragrances — Oud, Rose & Amber Perfumes'}</h1>
-          <div className="kx-gold-line mt-6" />
-          <p className="mt-6 max-w-2xl text-sm font-light leading-relaxed text-ink-soft">
-            <strong className="font-medium text-charcoal">In short:</strong> Browse our full range of handcrafted
-            oud, rose, and amber perfumes below, filter by category, gender, or price, and every order ships with
-            an authentic guarantee and trackable nationwide delivery in Pakistan.
-          </p>
-        </div>
-      </section>
+      <PageIntro key={q || 'all'} eyebrow="The Boutique" title={q ? `Results for "${q}"` : 'Shop All Fragrances — Oud, Rose & Amber Perfumes'} variant="columns" className="border-b border-line bg-ivory-2">
+        <p>
+          <strong className="font-medium text-charcoal">In short:</strong> Browse our full range of handcrafted
+          oud, rose, and amber perfumes below, filter by category, gender, or price, and every order ships with
+          an authentic guarantee and trackable nationwide delivery in Pakistan.
+        </p>
+      </PageIntro>
 
       <section className="kx-container py-12 lg:py-16">
         {/* Mobile filter toggle */}
@@ -308,6 +304,7 @@ return (
               </div>
             ) : paged.length === 0 ? (
               <div className="py-24 text-center">
+                <EmptyGraphic icon={SearchX} className="mx-auto mb-6" />
                 <p className="font-display text-3xl text-charcoal">No fragrances found</p>
                 <p className="mt-3 text-sm text-ink-mute">Try adjusting your filters</p>
                 <button onClick={clearFilters} className="kx-btn-ghost mt-8">Clear All Filters</button>
@@ -432,7 +429,7 @@ return (
           <div className="kx-gold-line mt-5" />
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {SHOP_FAQS.map((faq) => (
-              <div key={faq.question} className="border border-line bg-white p-7">
+              <div key={faq.question} className="border border-line bg-bg-card p-7">
                 <h3 className="text-sm font-medium text-charcoal">{faq.question}</h3>
                 <p className="mt-2 text-sm font-light leading-relaxed text-ink-mute">{faq.answer}</p>
               </div>

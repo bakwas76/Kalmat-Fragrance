@@ -178,6 +178,7 @@ export interface Order {
   payment_status: PaymentStatus;
   payment_receipt_url: string | null;
   order_status: OrderStatus;
+  stock_deducted?: boolean | null;
   coupon_code: string | null;
   notes: string | null;
   courier_tracking_url: string | null;

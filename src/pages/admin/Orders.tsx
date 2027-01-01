@@ -106,7 +106,9 @@ const updateStatus = async (id: string, status: OrderStatus) => {
     const previousStatus = currentOrder.order_status;
 
     // Stock sirf pehli dafa "processing" par jane par minus hoga
+    // New orders already took their stock at checkout; only older ones (null) still need it here.
     const shouldDeductStock =
+      currentOrder.stock_deducted == null &&
       status === 'processing' &&
       previousStatus !== 'processing' &&
       previousStatus !== 'packed' &&

@@ -1,0 +1,37 @@
+-- Undoes 20270101000000_phase1_security.sql by restoring the policies that were live on 2027-01-01.
+-- This brings the security holes back. Use only if the site breaks after the migration.
+begin;
+drop trigger if exists guard_profile_admin on public.profiles;
+drop function if exists public.guard_profile_admin();
+drop policy if exists admin_write_site_images on storage.objects;
+drop policy if exists own_folder_insert on storage.objects;
+drop policy if exists own_avatar_update on storage.objects;
+drop policy if exists receipt_insert on storage.objects;
+drop policy if exists admin_write_banner on public.announcement_banner;
+drop policy if exists admin_write_product_images on public.product_images;
+drop policy if exists public_read_reviews on public.product_reviews;
+drop policy if exists auth_insert_review on public.product_reviews;
+update storage.buckets set file_size_limit = null, allowed_mime_types = null where id = 'payment-receipts';
+grant execute on function public.handle_new_user(), public.refresh_product_review_stats() to public, anon, authenticated;
+create policy "Admins can update banner" on public.announcement_banner as permissive for all to authenticated using (true) with check (true);
+create policy "Authenticated can update announcement banner" on public.announcement_banner as permissive for update to authenticated using (true) with check (true);
+create policy anyone_insert_orders on public.orders as permissive for insert to anon, authenticated with check (true);
+create policy "Authenticated users can add product images" on public.product_images as permissive for insert to authenticated with check (true);
+create policy "Authenticated users can delete product images" on public.product_images as permissive for delete to authenticated using (true);
+create policy "Authenticated users can insert product images" on public.product_images as permissive for insert to authenticated with check (true);
+create policy auth_insert_review on public.product_reviews as permissive for insert to authenticated with check (((auth.uid() = user_id) OR (user_id IS NULL)));
+create policy public_read_reviews on public.product_reviews as permissive for select to anon, authenticated using (true);
+create policy "Allow authenticated delete" on storage.objects as permissive for delete to authenticated using ((bucket_id = 'product-images'::text));
+create policy "Allow authenticated update" on storage.objects as permissive for update to authenticated using ((bucket_id = 'product-images'::text));
+create policy "Allow authenticated uploads" on storage.objects as permissive for insert to authenticated with check ((bucket_id = 'product-images'::text));
+create policy "Allow uploads 18eicde_0" on storage.objects as permissive for insert to anon, authenticated with check (true);
+create policy "Users can update own avatar 1oj01fe_0" on storage.objects as permissive for update to authenticated using (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+create policy "Users can upload avatars" on storage.objects as permissive for insert to authenticated with check ((bucket_id = 'avatars'::text));
+create policy "Users can upload avatars 1oj01fe_0" on storage.objects as permissive for insert to authenticated with check ((bucket_id = 'avatars'::text));
+create policy "Users can upload own avatar" on storage.objects as permissive for insert to authenticated with check (((bucket_id = 'avatars'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+create policy admin_delete_hero_images on storage.objects as permissive for delete to authenticated using (((bucket_id = 'hero-images'::text) AND is_admin()));
+create policy admin_update_hero_images on storage.objects as permissive for update to authenticated using (((bucket_id = 'hero-images'::text) AND is_admin())) with check (((bucket_id = 'hero-images'::text) AND is_admin()));
+create policy admin_upload_hero_images on storage.objects as permissive for insert to authenticated with check (((bucket_id = 'hero-images'::text) AND is_admin()));
+create policy "c4j2lk 1oj01fe_0" on storage.objects as permissive for insert to public with check ((auth.uid() IS NOT NULL));
+create policy category_images_insert on storage.objects as permissive for insert to authenticated with check ((bucket_id = 'category-images'::text));
+commit;

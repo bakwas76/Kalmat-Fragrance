@@ -132,22 +132,14 @@ export default function Checkout() {
       receiptUrl = pub.publicUrl;
     }
 
-    // const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/place-order`;
-    const functionUrl =
-  `${import.meta.env.VITE_SUPABASE_URL || "https://dwcckjvpzobpabielbsz.supabase.co"}/functions/v1/place-order`;
-    const anonKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3Y2NranZwem9icGFiaWVsYnN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUxMjk2MjEsImV4cCI6MjEwMDcwNTYyMX0.ikenSo4oHY9_V9h7WHlpnPLnJ2-kZD6cNARaazN5DHI";
-
-    
     try {
-      const res = await fetch(functionUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` },
-        body: JSON.stringify({ order_number: orderNumber, user_id: user?.id || null, customer_name: data.customer_name, email: data.email, phone: data.phone, billing_address: billingAddress, shipping_address: shippingAddress, items: orderItems, subtotal, discount, shipping_cost: shippingCost, tax, total, payment_method: data.payment_method, payment_receipt_url: receiptUrl, coupon_code: couponCode, notes: data.notes || null, pdf_base64: pdfBase64 }),
+      const { data: result, error } = await supabase.functions.invoke<{ order: { id: string; order_number: string }; whatsapp_url: string }>('place-order', {
+        body: { order_number: orderNumber, user_id: user?.id || null, customer_name: data.customer_name, email: data.email, phone: data.phone, billing_address: billingAddress, shipping_address: shippingAddress, items: orderItems, subtotal, discount, shipping_cost: shippingCost, tax, total, payment_method: data.payment_method, payment_receipt_url: receiptUrl, coupon_code: couponCode, notes: data.notes || null, pdf_base64: pdfBase64 },
       });
-      if (!res.ok) { const eb = await res.json().catch(() => ({})); throw new Error(eb.error || `Request failed (${res.status})`); }
-      const result = (await res.json()) as { order: { id: string; order_number: string }; whatsapp_url: string };
+      if (error || !result) {
+        const eb = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);
+        throw new Error(eb?.error || error?.message || 'Order failed. Please try again.');
+      }
       sessionStorage.setItem('last_order', JSON.stringify({ orderNumber: result.order.order_number, orderId: result.order.id, whatsappUrl: result.whatsapp_url, pdfBase64, total, email: data.email, customerName: data.customer_name, paymentMethod: data.payment_method, phone: data.phone, address: data.shipping_address_line, city: data.shipping_city, items: orderItems.map((i) => ({ name: i.name, quantity: i.quantity })), orderTime: new Date().toISOString() }));
       clearCart();
       navigate('/order-success');

@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
 
     const { data, error } = await supabase
       .from("orders")
-      .select("order_number, order_status, created_at, customer_name, email, phone, items, total, shipping_address")
+      .select("order_number, order_status, created_at, customer_name, email, phone, items, total, shipping_address, courier_tracking_url")
       .eq("order_number", order_num.toUpperCase())
       .limit(1)
       .maybeSingle();
@@ -52,9 +52,9 @@ Deno.serve(async (req: Request) => {
       JSON.stringify(null),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
-  } catch (err) {
+  } catch {
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: "Lookup failed" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

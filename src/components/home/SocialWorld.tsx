@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type PointerEvent } from 'react';
 import { ArrowUpRight, Facebook, Instagram } from 'lucide-react';
 import { BRAND } from '@/lib/constants';
 import { gsap, useMotion } from '@/lib/motion';
@@ -17,31 +17,63 @@ const LINKS = [
   { name: 'Facebook', handle: 'Kalmat Fragrance', href: BRAND.facebook, Icon: Facebook },
 ];
 
-/** Motion: ruled lines draw across, one row after another. */
+// the yellow flood starts exactly where the pointer or finger is
+function aim(e: PointerEvent<HTMLElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--x', `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty('--y', `${e.clientY - box.top}px`);
+}
+
+const FACE = 'flex h-full items-center gap-5 p-6 md:flex-col md:justify-center md:gap-4 md:py-14 md:text-center';
+
+/** Three tiles in the two brand colours: the colours swap in a circle that grows from your pointer. */
 export default function SocialWorld() {
   const root = useRef<HTMLElement>(null);
   useMotion(root, () => {
-    gsap.from('[data-rule]', { scaleX: 0, transformOrigin: 'left', duration: 1.2, stagger: 0.18, ease: 'power4.inOut', scrollTrigger: { trigger: root.current, start: 'top 80%' } });
+    gsap.from('[data-social]', { y: 48, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'expo.out', scrollTrigger: { trigger: '[data-socials]', start: 'top 85%' } });
   });
+
   return (
-    <section ref={root} className="kx-section-sm bg-ivory-2">
-      <div className="kx-container grid gap-10 lg:grid-cols-[1fr_1.4fr]">
-        <div>
-          <h2 className="font-display text-4xl text-charcoal sm:text-5xl">Follow our world</h2>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-soft">Behind the scenes from the Kalmat atelier: new launches, notes and the craft behind each composition.</p>
-        </div>
-        <ul>
-          {LINKS.map(({ name, handle, href, Icon }) => (
-            <li key={name}>
-              <span data-rule aria-hidden className="block h-px bg-gold/45" />
-              <a href={href} target="_blank" rel="noopener noreferrer" className="group flex items-center gap-4 px-2 py-5 text-charcoal transition-colors duration-300 hover:bg-gold hover:text-ivory">
-                <Icon className="h-5 w-5" />
-                <span className="font-display text-2xl">{name}</span>
-                <span className="ml-auto text-xs">{handle}</span>
-                <ArrowUpRight size={18} className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
-              </a>
-            </li>
-          ))}
+    <section ref={root} className="on-dark kx-section-sm bg-[var(--brand-secondary)] text-center text-[var(--brand-primary)]">
+      <div className="kx-container">
+        <h2 className="kx-title">Follow our world</h2>
+        <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed">Behind the scenes from the Kalmat atelier: new launches, notes and the craft behind each composition.</p>
+
+        <ul data-socials className="mx-auto mt-10 grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
+          {LINKS.map(({ name, handle, href, Icon }) => {
+            const face = (
+              <>
+                <Icon className="h-10 w-10 shrink-0 md:h-16 md:w-16" />
+                <span className="min-w-0 flex-1 text-left md:flex-none md:text-center">
+                  <span className="block font-display text-3xl md:text-4xl">{name}</span>
+                  <span className="block break-words text-sm">{handle}</span>
+                </span>
+                <ArrowUpRight aria-hidden className="h-6 w-6 shrink-0 transition-transform duration-300 group-hover:rotate-45" />
+              </>
+            );
+            return (
+              <li key={name} data-social>
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${name}: ${handle}`}
+                  onPointerEnter={aim}
+                  onPointerDown={aim}
+                  onPointerLeave={aim}
+                  className="group relative block h-full overflow-hidden rounded-[28px] border-2 border-[var(--brand-primary)] transition-transform duration-200 active:scale-[0.97]"
+                >
+                  <span className={FACE}>{face}</span>
+                  <span
+                    aria-hidden
+                    className={`${FACE} absolute inset-0 bg-[var(--brand-primary)] text-[var(--brand-secondary)] transition-[clip-path] duration-500 ease-out [clip-path:circle(0%_at_var(--x,50%)_var(--y,50%))] group-focus-visible:[clip-path:circle(150%_at_var(--x,50%)_var(--y,50%))] group-active:[clip-path:circle(150%_at_var(--x,50%)_var(--y,50%))] motion-reduce:transition-none [@media(hover:hover)]:group-hover:[clip-path:circle(150%_at_var(--x,50%)_var(--y,50%))]`}
+                  >
+                    {face}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

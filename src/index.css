@@ -34,14 +34,14 @@
     --brand-secondary: #A10B2B;
 
     --c-ivory: 245 245 184;      /* page */
-    --c-ivory-2: 251 251 223;    /* light surface */
+    --c-ivory-2: 245 245 184;    /* same yellow: the site has no white */
     --c-ivory-3: 234 233 156;    /* deeper citron */
     --c-linen: 222 219 143;
-    --c-charcoal: 61 5 17;       /* deep burgundy */
-    --c-charcoal-2: 42 3 11;
-    --c-ink: 70 20 31;
-    --c-ink-soft: 98 47 55;
-    --c-ink-mute: 120 74 76;
+    --c-charcoal: 161 11 43;
+    --c-charcoal-2: 161 11 43;
+    --c-ink: 161 11 43;
+    --c-ink-soft: 161 11 43;
+    --c-ink-mute: 161 11 43;
     --c-champagne: 222 219 143;
     --c-gold: 161 11 43;         /* accent = #A10B2B */
     --c-gold-deep: 128 8 34;
@@ -55,23 +55,23 @@
     --c-success: 47 100 62;
     --c-bg: 245 245 184;
     --c-bg-deep: 234 233 156;
-    --c-bg-card: 253 253 234;
-    --c-bg-soft: 251 251 223;
-    --c-ink-50: 42 3 11;
-    --c-ink-100: 61 5 17;
-    --c-ink-200: 70 20 31;
-    --c-ink-300: 98 47 55;
-    --c-ink-400: 120 74 76;
-    --c-ink-500: 134 92 92;
+    --c-bg-card: 245 245 184;
+    --c-bg-soft: 245 245 184;
+    --c-ink-50: 161 11 43;
+    --c-ink-100: 161 11 43;
+    --c-ink-200: 161 11 43;
+    --c-ink-300: 161 11 43;
+    --c-ink-400: 161 11 43;
+    --c-ink-500: 161 11 43;
     --c-ink-600: 190 160 130;
     --c-ink-700: 214 196 142;
     --c-ink-800: 228 219 160;
-    --c-ink-900: 253 253 234;
+    --c-ink-900: 245 245 184;
 
     /* gradients, overlays, shadows */
-    --grad-wine: linear-gradient(160deg, #560717 0%, #3D0511 55%, #2A030B 100%);
-    --grad-silk: linear-gradient(160deg, #FDFDEA 0%, #F5F5B8 100%);
-    --overlay: rgb(42 3 11 / 0.62);
+    --grad-wine: linear-gradient(#A10B2B, #A10B2B);
+    --grad-silk: linear-gradient(160deg, #F5F5B8 0%, #F5F5B8 100%);
+    --overlay: rgb(161 11 43 / 0.62);
     --shadow-sm: 0 1px 3px rgb(61 5 17 / 0.08);
     --shadow-md: 0 10px 30px -12px rgb(61 5 17 / 0.18);
     --shadow-luxe: 0 36px 80px -30px rgb(61 5 17 / 0.38);
@@ -751,3 +751,5 @@ html::-webkit-scrollbar { display: none; }
 /* no scrolling behind the opening loader: wheel, keys and touch */
 html:has(.kx-splash) { overflow: hidden; }
 .kx-splash { touch-action: none; }
+
+@keyframes kx-flow { to { transform: translateX(-50%); } }

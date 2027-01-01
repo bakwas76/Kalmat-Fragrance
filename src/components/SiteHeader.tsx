@@ -15,7 +15,6 @@ import MobileMenu from './navigation/MobileMenu';
 import AccountMenu from './navigation/AccountMenu';
 import { NAV, SHOP_LINKS } from './navigation/links';
 
-const TRANSPARENT_PATHS = ['/'];
 
 export default function SiteHeader() {
   const navigate = useNavigate();
@@ -35,8 +34,6 @@ export default function SiteHeader() {
   const headerRef = useRef<HTMLElement>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
-
-  const transparent = TRANSPARENT_PATHS.includes(location.pathname) && !scrolled;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 56);
@@ -122,13 +119,7 @@ export default function SiteHeader() {
     <>
       <header ref={headerRef} className="fixed inset-x-0 top-0 z-50">
         <AnnouncementBanner />
-        <div
-          className={`on-dark transition-[background-color,box-shadow] duration-500 ${
-            transparent
-              ? 'bg-gradient-to-b from-charcoal-2/85 via-charcoal-2/40 to-transparent'
-              : 'bg-charcoal shadow-[0_12px_30px_-18px_rgb(42_3_11/0.7)]'
-          }`}
-        >
+        <div className="on-dark bg-charcoal shadow-[0_12px_30px_-18px_rgb(42_3_11/0.7)]">
           <div className="kx-container">
             <nav aria-label="Main" className={`flex items-center justify-between gap-2 transition-[padding] duration-500 ${scrolled ? 'py-1.5' : 'py-3'}`}>
               <Link to="/" data-nav="brand" className="flex shrink-0 items-center" aria-label="Kalmat Fragrance home">

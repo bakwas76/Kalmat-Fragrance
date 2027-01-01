@@ -1,11 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = 'https://qzndrmlvckbsziydgsnh.supabase.co';
+// import.meta.env is missing only in the Node prerender step, which makes no requests.
+const env = import.meta.env ?? { VITE_SUPABASE_URL: 'http://prerender.invalid', VITE_SUPABASE_ANON_KEY: 'prerender' };
 
-const supabaseAnonKey =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF6bmRybWx2Y2tic3ppeWRnc25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3NjI4NzcsImV4cCI6MjEwMTMzODg3N30.ggx0VDvby4EA51VY3esv29E6ORXBh6q6kXBWxfBZXcc';
+if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) {
+  throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. See .env.example.');
+}
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,

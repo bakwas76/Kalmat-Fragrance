@@ -73,52 +73,46 @@ Deno.serve(async (req: Request) => {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
 
+  const json = (status: number, data: unknown) =>
+    new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
   try {
-    const body = (await req.json()) as PlaceOrderBody;
+    const input = (await req.json()) as PlaceOrderBody;
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabase = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // ---- 1. Insert the order ----
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        order_number: body.order_number,
-        user_id: body.user_id ?? null,
-        customer_name: body.customer_name,
-        email: body.email,
-        phone: body.phone,
-        billing_address: body.billing_address,
-        shipping_address: body.shipping_address,
-        items: body.items,
-        subtotal: body.subtotal,
-        discount: body.discount,
-        shipping_cost: body.shipping_cost,
-        tax: body.tax,
-        total: body.total,
-        payment_method: body.payment_method,
-        payment_status: body.payment_method === "cod" ? "pending" : "pending_verification",
-        payment_receipt_url: body.payment_receipt_url ?? null,
-        order_status: "confirmed",
-        coupon_code: body.coupon_code ?? null,
-        notes: body.notes ?? null,
-      })
-      .select()
-      .single();
+    // Who is ordering comes from the session token; guests send the anon key, which has no user.
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+    const { data: { user } } = await supabase.auth.getUser(token);
 
+    // Only a receipt in our own bucket (file name, or the older public URL).
+    const receipt = input.payment_receipt_url ?? null;
+    const fileName = receipt?.replace(`${supabaseUrl}/storage/v1/object/public/payment-receipts/`, "");
+    if (fileName && !/^receipt-[\w-]+\.\w{1,5}$/.test(fileName)) return json(400, { error: "Invalid receipt file" });
+
+    // ---- 1. Prices, stock, coupon and totals are decided in the database ----
+    const { data: placed, error: orderError } = await supabase.rpc("place_order", {
+      p: { ...input, pdf_base64: undefined, user_id: user?.id ?? null },
+    });
     if (orderError) {
-      return new Response(
-        JSON.stringify({ error: "Failed to create order", detail: orderError.message }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      console.error("ORDER_ERROR:", orderError.code, orderError.message);
+      // P0001 = our own "raise exception" messages, safe to show.
+      return orderError.code === "P0001"
+        ? json(409, { error: orderError.message })
+        : json(500, { error: "Failed to create order. Please try again." });
     }
+    const order = placed.order;
+    // A retry: the order, stock and emails are already done.
+    if (placed.duplicate) return json(200, { success: true, order });
 
-    // Increment coupon usage
-    if (body.coupon_code) {
-      await supabase.rpc("increment_coupon_usage", { code_input: body.coupon_code }).then(() => {});
+    // Everything below uses the saved order, not what the browser sent.
+    const body: PlaceOrderBody = { ...order, pdf_base64: input.pdf_base64 };
+    // shortcut: the invoice PDF is still drawn by the browser (size and type checked only); generate it here if it is abused.
+    if (body.pdf_base64 && (!body.pdf_base64.startsWith("JVBERi") || body.pdf_base64.length > 2_000_000)) {
+      body.pdf_base64 = undefined;
     }
+    const html = escapeStrings({ ...body, pdf_base64: undefined });
 
     // ---- 2. Build WhatsApp message ----
     const itemList = body.items
@@ -151,7 +145,7 @@ try {
       from: "orders@kalmatfragrance.store",
       to: "idpes5504@gmail.com",
       subject: `New Order Received - Order #${body.order_number}`,
-      html: buildOwnerEmailHtml(body),
+      html: buildOwnerEmailHtml(html),
       attachments: [
         {
           filename: `invoice-${body.order_number}.pdf`,
@@ -166,7 +160,7 @@ try {
       from: "orders@kalmatfragrance.store",
       to: body.email ,
       subject: `Order Confirmation - Order #${body.order_number}`,
-      html: buildCustomerEmailHtml(body),
+      html: buildCustomerEmailHtml(html),
       attachments: [
         {
           filename: `invoice-${body.order_number}.pdf`,
@@ -251,30 +245,26 @@ try {
         whatsapp_url: `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
         owner_email_sent: ownerEmailSent,
         customer_email_sent: customerEmailSent,
-        email_error: emailError,
-        whatsapp_admin_sent: whatsappAdminSent,
-        whatsapp_admin_error: whatsappAdminError,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-
-  console.error("FUNCTION ERROR:", message);
-
-  return new Response(
-    JSON.stringify({ error: message }),
-    {
-      status: 500,
-      headers: {
-        ...corsHeaders,
-        "Content-Type": "application/json",
-      },
-    }
-  );
-}
+    console.error("FUNCTION ERROR:", err instanceof Error ? err.message : String(err));
+    return json(500, { error: "Failed to create order. Please try again." });
+  }
 });
-      
+
+// Customer text goes into email HTML, so escape every string.
+function escapeStrings<T>(value: T): T {
+  if (typeof value === "string") {
+    return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as T;
+  }
+  if (Array.isArray(value)) return value.map(escapeStrings) as T;
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeStrings(v)])) as T;
+  }
+  return value;
+}
 
 // ---- Email HTML templates ----
 

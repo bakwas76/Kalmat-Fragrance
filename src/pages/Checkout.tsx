@@ -10,7 +10,7 @@ import type { AddressData, OrderItem, PaymentMethod } from '@/types';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
-import { formatPrice, generateOrderNumber, slugify } from '@/lib/format';
+import { formatPrice, generateOrderNumber } from '@/lib/format';
 import { generateInvoicePdf } from '@/lib/invoice';
 import { PAKISTAN_CITIES, MANUAL_PAYMENT } from '@/lib/constants';
 import { supabase } from '@/lib/supabase';
@@ -51,6 +51,8 @@ export default function Checkout() {
   const [uploading, setUploading] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // One number per checkout visit, so a retry after a lost reply cannot create a second order.
+  const [orderNumber] = useState(generateOrderNumber);
 
   if (items.length === 0) {
     return (
@@ -92,7 +94,6 @@ export default function Checkout() {
 
   const onSubmit = async (data: CheckoutForm) => {
     setPlacing(true);
-    const orderNumber = generateOrderNumber();
     const shippingAddress: AddressData = { full_name: data.customer_name, phone: data.phone, email: data.email, address_line: data.shipping_address_line, city: data.shipping_city, country: 'Pakistan', postal_code: data.shipping_postal_code };
     const billingAddress: AddressData = data.same_as_shipping ? shippingAddress : { full_name: data.customer_name, phone: data.phone, email: data.email, address_line: data.billing_address_line, city: data.billing_city, country: 'Pakistan', postal_code: data.billing_postal_code };
     const orderItems: OrderItem[] = items.map((item) => ({
@@ -124,17 +125,16 @@ export default function Checkout() {
     if (receiptFile) {
       setUploading(true);
       const ext = receiptFile.name.split('.').pop() || 'jpg';
-      const fileName = `receipt-${slugify(data.customer_name || 'customer')}-${Date.now()}.${ext}`;
+      const fileName = `receipt-${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage.from('payment-receipts').upload(fileName, receiptFile, { cacheControl: '3600' });
       setUploading(false);
       if (upErr) { toast(`Receipt upload failed: ${upErr.message}`, 'error'); setPlacing(false); return; }
-      const { data: pub } = supabase.storage.from('payment-receipts').getPublicUrl(fileName);
-      receiptUrl = pub.publicUrl;
+      receiptUrl = fileName;
     }
 
     try {
       const { data: result, error } = await supabase.functions.invoke<{ order: { id: string; order_number: string }; whatsapp_url: string }>('place-order', {
-        body: { order_number: orderNumber, user_id: user?.id || null, customer_name: data.customer_name, email: data.email, phone: data.phone, billing_address: billingAddress, shipping_address: shippingAddress, items: orderItems, subtotal, discount, shipping_cost: shippingCost, tax, total, payment_method: data.payment_method, payment_receipt_url: receiptUrl, coupon_code: couponCode, notes: data.notes || null, pdf_base64: pdfBase64 },
+        body: { order_number: orderNumber, customer_name: data.customer_name, email: data.email, phone: data.phone, billing_address: billingAddress, shipping_address: shippingAddress, items: orderItems, subtotal, discount, shipping_cost: shippingCost, tax, total, payment_method: data.payment_method, payment_receipt_url: receiptUrl, coupon_code: couponCode, notes: data.notes || null, pdf_base64: pdfBase64 },
       });
       if (error || !result) {
         const eb = await (error as { context?: Response } | null)?.context?.json?.().catch(() => null);

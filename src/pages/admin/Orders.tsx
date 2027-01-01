@@ -42,6 +42,16 @@ export default function AdminOrders() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('newest');
   const [viewing, setViewing] = useState<Order | null>(null);
+
+  const [receiptLink, setReceiptLink] = useState<string>();
+  const receipt = viewing?.payment_receipt_url;
+  useEffect(() => {
+    setReceiptLink(undefined);
+    if (!receipt) return;
+    // Older orders saved a public URL, newer ones the file name.
+    const name = receipt.split('/payment-receipts/').pop()!;
+    supabase.storage.from('payment-receipts').createSignedUrl(name, 3600).then(({ data }) => setReceiptLink(data?.signedUrl));
+  }, [receipt]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [downloadingInvoice, setDownloadingInvoice] = useState<string | null>(null);
 
@@ -531,8 +541,8 @@ const updateStatus = async (id: string, status: OrderStatus) => {
                   <div className="mt-6 border-t border-ink-800 pt-6">
                     <p className="mb-2 text-xs uppercase tracking-wide-sm text-gold">Payment Receipt</p>
                     <div className="overflow-hidden border border-ink-700 bg-black-soft">
-                      <a href={viewing.payment_receipt_url} target="_blank" rel="noopener noreferrer">
-                        <img src={viewing.payment_receipt_url} alt="Payment receipt" className="max-h-80 w-full object-contain" />
+                      <a href={receiptLink} target="_blank" rel="noopener noreferrer">
+                        <img src={receiptLink} alt="Payment receipt" className="max-h-80 w-full object-contain" />
                       </a>
                     </div>
                     <p className="mt-2 text-xs text-ink-500">Click image to open full size</p>

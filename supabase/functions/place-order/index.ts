@@ -134,53 +134,46 @@ Deno.serve(async (req: Request) => {
       `Shipping Address:\n${(body.shipping_address as { address_line?: string }).address_line || ""}, ${(body.shipping_address as { city?: string }).city || ""}`;
 
     // ---- 3. Send emails using Resend ----
-let ownerEmailSent = false;
-let customerEmailSent = false;
-let emailError: string | null = null;
+    let ownerEmailSent = false;
+    let customerEmailSent = false;
 
-try {
-  if (body.pdf_base64) {
+    try {
+      if (body.pdf_base64) {
+        await resend.emails.send({
+          from: "orders@kalmatfragrance.store",
+          to: "idpes5504@gmail.com",
+          subject: `New Order Received - Order #${body.order_number}`,
+          html: buildOwnerEmailHtml(html),
+          attachments: [
+            {
+              filename: `invoice-${body.order_number}.pdf`,
+              content: body.pdf_base64,
+            },
+          ],
+        });
 
-    await resend.emails.send({
-      from: "orders@kalmatfragrance.store",
-      to: "idpes5504@gmail.com",
-      subject: `New Order Received - Order #${body.order_number}`,
-      html: buildOwnerEmailHtml(html),
-      attachments: [
-        {
-          filename: `invoice-${body.order_number}.pdf`,
-          content: body.pdf_base64,
-        },
-      ],
-    });
+        ownerEmailSent = true;
 
-    ownerEmailSent = true;
+        await resend.emails.send({
+          from: "orders@kalmatfragrance.store",
+          to: body.email,
+          subject: `Order Confirmation - Order #${body.order_number}`,
+          html: buildCustomerEmailHtml(html),
+          attachments: [
+            {
+              filename: `invoice-${body.order_number}.pdf`,
+              content: body.pdf_base64,
+            },
+          ],
+        });
 
-    await resend.emails.send({
-      from: "orders@kalmatfragrance.store",
-      to: body.email ,
-      subject: `Order Confirmation - Order #${body.order_number}`,
-      html: buildCustomerEmailHtml(html),
-      attachments: [
-        {
-          filename: `invoice-${body.order_number}.pdf`,
-          content: body.pdf_base64,
-        },
-      ],
-    });
+        customerEmailSent = true;
+      }
+    } catch (err) {
+      console.error("RESEND_ERROR:", err instanceof Error ? err.message : String(err));
+    }
 
-    customerEmailSent = true;
-  }
-} catch (err) {
-  emailError = err instanceof Error ? err.message : String(err);
-  console.error("RESEND_ERROR:", emailError);
-}
-
-        
     // ---- 4. Send WhatsApp Business API notification to admin ----
-    let whatsappAdminSent = false;
-    let whatsappAdminError: string | null = null;
-
     if (WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID) {
       try {
         const orderTime = new Date().toLocaleString("en-PK", { timeZone: "Asia/Karachi" });
@@ -198,56 +191,40 @@ try {
           body.items.map((i) => `- ${i.name} (${i.variant_label || `${i.volume_ml}ml`}) × ${i.quantity}`).join("\n") +
           `\nOrder Time: ${orderTime}`;
 
-        const waRes = await fetch(
-  `https://graph.facebook.com/v20.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`,
-  {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${WHATSAPP_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to: ADMIN_WHATSAPP_NUMBER,
-      type: "text",
-      text: {
-        body: adminMessage,
-      },
-    }),
-  },
-);
+        const waRes = await fetch(`https://graph.facebook.com/v20.0/${WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${WHATSAPP_TOKEN}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: ADMIN_WHATSAPP_NUMBER,
+            type: "text",
+            text: { body: adminMessage },
+          }),
+        });
 
         if (!waRes.ok) {
-          const waErr = await waRes.text();
-          whatsappAdminError = `WhatsApp API error (${waRes.status}): ${waErr}`;
-          console.error("WHATSAPP_ADMIN_ERROR", whatsappAdminError);
+          console.error("WHATSAPP_ADMIN_ERROR", waRes.status, await waRes.text());
         } else {
-          whatsappAdminSent = true;
-          console.log("WHATSAPP_ADMIN_SENT", { to: ADMIN_WHATSAPP_NUMBER, order: body.order_number });
+          console.log("WHATSAPP_ADMIN_SENT", { order: body.order_number });
         }
       } catch (err) {
-        whatsappAdminError = err instanceof Error ? err.message : String(err);
-        console.error("WHATSAPP_ADMIN_ERROR", whatsappAdminError);
+        console.error("WHATSAPP_ADMIN_ERROR", err instanceof Error ? err.message : String(err));
       }
     } else {
-      const missing: string[] = [];
-      if (!WHATSAPP_TOKEN) missing.push("WHATSAPP_ADMIN_TOKEN");
-      if (!WHATSAPP_PHONE_NUMBER_ID) missing.push("WHATSAPP_PHONE_NUMBER_ID");
-      whatsappAdminError = `Missing: ${missing.join(", ")}`;
-      console.log("WHATSAPP_ADMIN_SKIPPED", { missing });
+      console.log("WHATSAPP_ADMIN_SKIPPED");
     }
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        order,
-        whatsapp_text: whatsappText,
-        whatsapp_url: `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
-        owner_email_sent: ownerEmailSent,
-        customer_email_sent: customerEmailSent,
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    return json(200, {
+      success: true,
+      order,
+      whatsapp_text: whatsappText,
+      whatsapp_url: `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
+      owner_email_sent: ownerEmailSent,
+      customer_email_sent: customerEmailSent,
+    });
   } catch (err) {
     console.error("FUNCTION ERROR:", err instanceof Error ? err.message : String(err));
     return json(500, { error: "Failed to create order. Please try again." });
@@ -396,12 +373,13 @@ function buildCustomerEmailHtml(body: PlaceOrderBody): string {
         </div>
 
         <div style="margin-top:24px;text-align:center">
-
         <p style="margin-top:24px;color:#999;font-size:12px;text-align:center">
           If you have any questions, contact us at ${BRAND_NAME}<br>
           This is an automated email — please do not reply.
         </p>
+        </div>
       </div>
     </div>
   </div>`;
 }
+

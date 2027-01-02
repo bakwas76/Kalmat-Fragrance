@@ -4,11 +4,13 @@ import { Mail, MapPin, Phone, Instagram, Facebook, Twitter, ArrowUpRight } from 
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/contexts/ToastContext';
 import { BRAND } from '@/lib/constants';
+import { useStoreSettings } from '@/lib/storeSettings';
 import BrandMark from './BrandMark';
 import Newsletter from './layout/Newsletter';
 import { gsap, useMotion } from '@/lib/motion';
 
 export default function SiteFooter() {
+  const settings = useStoreSettings();
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,8 +83,8 @@ export default function SiteFooter() {
             <h3 className="mb-6 font-display text-2xl text-ivory">Visit and contact</h3>
             <ul className="space-y-5 text-sm font-light text-ivory/75">
               <li className="flex items-start gap-3"><MapPin size={16} className="mt-0.5 shrink-0 text-gold-light" /><span>{BRAND.address}</span></li>
-              <li className="flex items-center gap-3"><Phone size={16} className="shrink-0 text-gold-light" /><a href={`tel:${BRAND.phone}`} className="transition-colors hover:text-ivory hover:underline">{BRAND.phone}</a></li>
-              <li className="flex items-center gap-3"><Mail size={16} className="shrink-0 text-gold-light" /><a href={`mailto:${BRAND.email}`} className="transition-colors hover:text-ivory hover:underline">{BRAND.email}</a></li>
+              <li className="flex items-center gap-3"><Phone size={16} className="shrink-0 text-gold-light" /><a href={`tel:${settings.support_phone}`} className="transition-colors hover:text-ivory hover:underline">{settings.support_phone}</a></li>
+              <li className="flex items-center gap-3"><Mail size={16} className="shrink-0 text-gold-light" /><a href={`mailto:${settings.support_email}`} className="transition-colors hover:text-ivory hover:underline">{settings.support_email}</a></li>
             </ul>
             <Link to="/contact" className="mt-7 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase text-gold-light transition-all hover:gap-2.5" style={{ letterSpacing: '0.28em' }}>
               Contact <ArrowUpRight size={14} />

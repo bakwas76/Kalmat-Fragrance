@@ -12,7 +12,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { formatPrice, generateOrderNumber } from '@/lib/format';
 import { generateInvoicePdf } from '@/lib/invoice';
-import { PAKISTAN_CITIES, MANUAL_PAYMENT } from '@/lib/constants';
+import { PAKISTAN_CITIES } from '@/lib/constants';
+import { useStoreSettings } from '@/lib/storeSettings';
 import { supabase } from '@/lib/supabase';
 import Seo from '@/components/Seo';
 
@@ -34,6 +35,7 @@ interface CheckoutForm {
 }
 
 export default function Checkout() {
+  const settings = useStoreSettings();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user } = useAuth();
@@ -233,9 +235,9 @@ export default function Checkout() {
                   <div className="border border-gold/25 bg-gold/5 p-5">
                     <p className="text-[10px] uppercase text-gold-deep" style={{ letterSpacing: '0.24em' }}>Payment Details</p>
                     <div className="mt-4 space-y-4 text-sm">
-                      <DetailRow label="Receiver Name" value={MANUAL_PAYMENT.accountHolder} onCopy={() => copyAccount(MANUAL_PAYMENT.accountHolder, 'Receiver name')} copied={copied === 'Receiver name'} />
+                      <DetailRow label="Receiver Name" value={settings.payment_account_name} onCopy={() => copyAccount(settings.payment_account_name, 'Receiver name')} copied={copied === 'Receiver name'} />
                       <div className="kx-rule-soft" />
-                      <DetailRow label="JazzCash Number" value={MANUAL_PAYMENT.jazzcashNumber} onCopy={() => copyAccount(MANUAL_PAYMENT.jazzcashNumber, 'JazzCash number')} copied={copied === 'JazzCash number'} />
+                      <DetailRow label="JazzCash Number" value={settings.payment_account_number} onCopy={() => copyAccount(settings.payment_account_number, 'JazzCash number')} copied={copied === 'JazzCash number'} />
                       <div className="kx-rule-soft" />
                       <DetailRow label="Amount to Send" value={formatPrice(total)} onCopy={() => copyAccount(String(total), 'Amount')} copied={copied === 'Amount'} valueClass="text-gold-deep" />
                     </div>
@@ -247,7 +249,7 @@ export default function Checkout() {
                       <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                       <p className="text-xs leading-relaxed text-ink-soft">After sending the payment, upload your receipt and send it on WhatsApp for verification. Your order will be processed after verification.</p>
                     </div>
-                    <a href={MANUAL_PAYMENT.whatsappUrl} target="_blank" rel="noopener noreferrer" className="mt-4 flex w-full items-center justify-center gap-2 border border-success/40 bg-success/10 py-3 text-sm text-success transition-colors hover:bg-success/20">
+                    <a href={`https://wa.me/${settings.whatsapp_number}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex w-full items-center justify-center gap-2 border border-success/40 bg-success/10 py-3 text-sm text-success transition-colors hover:bg-success/20">
                       <MessageCircle size={16} /> Send Receipt on WhatsApp
                     </a>
                   </div>

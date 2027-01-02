@@ -9,6 +9,7 @@ if (!RESEND_API_KEY) {
 }
 
 const resend = new Resend(RESEND_API_KEY);
+const esc = (v: unknown) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,7 +53,7 @@ Deno.serve(async (req) => {
       if (!email || typeof email !== "string") continue;
 
       try {
-        await resend.emails.send({
+        const { error: sendError } = await resend.emails.send({
           from: "Kalmat Fragrance <orders@kalmatfragrance.store>",
           to: email,
           subject: subject || "New Launch — Kalmat Fragrance",
@@ -74,11 +75,11 @@ Deno.serve(async (req) => {
                 <hr style="border:0;border-top:1px solid #eee;margin:30px 0;">
 
                 <h2 style="color:#111;font-family:Georgia,serif;">
-                  ${title || "Something New Has Arrived"}
+                  ${esc(title || "Something New Has Arrived")}
                 </h2>
 
                 <p style="color:#555;font-size:15px;line-height:1.7;">
-                  ${message || "Discover our latest fragrance launch from Kalmat Fragrance."}
+                  ${esc(message || "Discover our latest fragrance launch from Kalmat Fragrance.")}
                 </p>
 
                 <div style="text-align:center;margin-top:30px;">
@@ -108,6 +109,7 @@ Deno.serve(async (req) => {
           `,
         });
 
+        if (sendError) throw new Error(sendError.message);
         sent++;
       } catch (emailError) {
         console.error("EMAIL_FAILED:", email, emailError);

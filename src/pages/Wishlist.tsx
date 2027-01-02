@@ -23,7 +23,7 @@ export default function Wishlist() {
         setDbProducts(Object.values(wishProducts));
       } else {
         if (productIds.length === 0) { setDbProducts([]); setLoading(false); return; }
-        const { data } = await supabase.from('products').select('*').in('id', productIds);
+        const { data } = await supabase.from('products').select('*').in('id', productIds).eq('is_visible', true);
         setDbProducts((data as Product[]) || []);
       }
       setLoading(false);

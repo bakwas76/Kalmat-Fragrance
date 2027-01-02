@@ -110,7 +110,7 @@ export default function About() {
     let isMounted = true;
     (async () => {
       const [products, reviews] = await Promise.all([
-        supabase.from('products').select('*', { count: 'exact', head: true }),
+        supabase.from('products').select('*', { count: 'exact', head: true }).eq('is_visible', true),
         supabase.from('product_reviews').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
       ]);
       if (isMounted) {

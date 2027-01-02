@@ -65,6 +65,7 @@ export default function SiteHeader() {
       const { data } = await supabase
         .from('products')
         .select('*')
+        .eq('is_visible', true)
         .or(`name.ilike.%${query}%,description.ilike.%${query}%,brand.ilike.%${query}%`)
         .limit(6);
       setResults((data as Product[]) || []);

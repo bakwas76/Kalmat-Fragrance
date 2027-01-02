@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   Search, Eye, X, Download, Copy, Phone, ArrowUpDown, Loader2,
-  Image as ImageIcon, ChevronDown, Package,
+  Image as ImageIcon, ChevronDown, Package, Printer, FileSpreadsheet,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
@@ -15,6 +15,8 @@ import {
   ALL_ORDER_STATUSES,
 } from '@/lib/constants';
 import { useToast } from '@/contexts/ToastContext';
+import { fetchAll } from '@/lib/fetchAll';
+import { toCsv } from '@/lib/adminStats';
 
 type SortKey = 'newest' | 'oldest' | 'highest' | 'lowest';
 
@@ -42,6 +44,9 @@ export default function AdminOrders() {
   const [quickFilter, setQuickFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [sortKey, setSortKey] = useState<SortKey>('newest');
+  const [paymentFilter, setPaymentFilter] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [viewing, setViewing] = useState<Order | null>(null);
 
   const [receiptLink, setReceiptLink] = useState<string>();
@@ -58,15 +63,10 @@ export default function AdminOrders() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (error) {
-      console.error('[Admin Orders] Failed to load orders:', error.message, error);
-      toast(`Failed to load orders: ${error.message}`, 'error');
-    } else {
-      setOrders((data as Order[]) || []);
+    try {
+      setOrders(await fetchAll<Order>('orders'));
+    } catch (error) {
+      toast(`Failed to load orders: ${(error as { message?: string }).message}`, 'error');
     }
     setLoading(false);
   }, [toast]);
@@ -165,10 +165,12 @@ const updateStatus = async (id: string, status: OrderStatus) => {
     );
   }, [toast]);
 
-  const downloadInvoice = useCallback(async (order: InvoiceableOrder) => {
+  const downloadInvoice = useCallback(async (order: InvoiceableOrder, print = false) => {
+    // Opened before any await, or the browser blocks it as a pop-up.
+    const printWindow = print ? window.open('', '_blank') : null;
     setDownloadingInvoice(order.id);
     try {
-      if (order.pdfBase64) {
+      if (order.pdfBase64 && !print) {
         const bytes = Uint8Array.from(atob(order.pdfBase64), (c) => c.charCodeAt(0));
         const blob = new Blob([bytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
@@ -193,10 +195,16 @@ const updateStatus = async (id: string, status: OrderStatus) => {
           notes: order.notes,
           createdAt: order.created_at,
         });
-        doc.save(`invoice-${order.order_number}.pdf`);
+        if (printWindow) {
+          doc.autoPrint();
+          printWindow.location.href = String(doc.output('bloburl'));
+        } else {
+          doc.save(`invoice-${order.order_number}.pdf`);
+        }
       }
-      toast('Invoice downloaded');
+      if (!printWindow) toast('Invoice downloaded');
     } catch {
+      printWindow?.close();
       toast('Could not generate invoice', 'error');
     }
     setDownloadingInvoice(null);
@@ -214,7 +222,11 @@ const updateStatus = async (id: string, status: OrderStatus) => {
         o.phone.toLowerCase().includes(q) ||
         o.email.toLowerCase().includes(q);
       const matchStatus = !activeStatusFilter || o.order_status === activeStatusFilter;
-      return matchSearch && matchStatus;
+      // en-CA gives YYYY-MM-DD in local time, the same shape as a date input.
+      const day = new Date(o.created_at).toLocaleDateString('en-CA');
+      const matchDate = (!from || day >= from) && (!to || day <= to);
+      const matchPayment = !paymentFilter || o.payment_status === paymentFilter;
+      return matchSearch && matchStatus && matchDate && matchPayment;
     })
     .sort((a, b) => {
       switch (sortKey) {
@@ -224,6 +236,26 @@ const updateStatus = async (id: string, status: OrderStatus) => {
         default: return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
     });
+
+  const exportCsv = () => {
+    const rows = [
+      ['Order', 'Date', 'Name', 'Email', 'Phone', 'Address', 'City', 'Items', 'Subtotal', 'Discount', 'Shipping', 'Total', 'Payment method', 'Payment status', 'Order status', 'Courier', 'Tracking number'],
+      ...filtered.map((o) => [
+        o.order_number, new Date(o.created_at).toLocaleString('en-CA', { hour12: false }), o.customer_name, o.email, o.phone,
+        o.shipping_address.address_line, o.shipping_address.city,
+        o.items.map((i) => `${i.quantity} x ${i.name} ${i.variant_label || `${i.volume_ml}ml`}`).join('; '),
+        Number(o.subtotal), Number(o.discount), Number(o.shipping_cost), Number(o.total),
+        PAYMENT_METHOD_LABELS[o.payment_method] || o.payment_method,
+        PAYMENT_STATUS_LABELS[o.payment_status] || o.payment_status,
+        ORDER_STATUS_LABELS[o.order_status], o.courier_name, o.tracking_number,
+      ]),
+    ];
+    // The BOM makes Excel read the file as UTF-8.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `orders-${new Date().toLocaleDateString('en-CA')}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
@@ -283,6 +315,24 @@ const updateStatus = async (id: string, status: OrderStatus) => {
             </select>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="text-xs text-ink-500">From
+          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="input-luxe mt-1 block" />
+        </label>
+        <label className="text-xs text-ink-500">To
+          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="input-luxe mt-1 block" />
+        </label>
+        <label className="text-xs text-ink-500">Payment status
+          <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)} className="input-luxe mt-1 block">
+            <option value="">All</option>
+            {Object.entries(PAYMENT_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <button onClick={exportCsv} disabled={filtered.length === 0} className="btn-outline ml-auto flex items-center gap-2 disabled:opacity-50">
+          <FileSpreadsheet size={14} /> Export CSV ({filtered.length})
+        </button>
       </div>
 
       {/* Desktop table */}
@@ -483,6 +533,13 @@ const updateStatus = async (id: string, status: OrderStatus) => {
 
                 <StatusHistory orderId={viewing.id} status={viewing.order_status} />
 
+                <ShipmentForm key={viewing.id} order={viewing} onSaved={(patch) => {
+                  setViewing({ ...viewing, ...patch });
+                  setOrders((prev) => prev.map((o) => (o.id === viewing.id ? { ...o, ...patch } : o)));
+                }} />
+
+                <AdminNote key={`note-${viewing.id}`} orderId={viewing.id} />
+
                 {/* Courier tracking link */}
                 <div className="mt-6 border-t border-ink-800 pt-6">
                   <p className="text-xs uppercase tracking-wide-sm text-gold">Courier Tracking Link (TCS, Leopard, etc.)</p>
@@ -524,6 +581,9 @@ const updateStatus = async (id: string, status: OrderStatus) => {
 
                 {/* Invoice download */}
                 <div className="mt-6 border-t border-ink-800 pt-6">
+                  <button onClick={() => downloadInvoice(viewing, true)} disabled={downloadingInvoice === viewing.id} className="btn-outline mb-3 flex w-full items-center justify-center gap-2">
+                    <Printer size={14} /> Print Invoice
+                  </button>
                   <button
                     onClick={() => downloadInvoice(viewing)}
                     disabled={downloadingInvoice === viewing.id}
@@ -595,13 +655,68 @@ function CourierLinkForm({ order, onSaved }: { order: Order; onSaved: (url: stri
   );
 }
 
+function ShipmentForm({ order, onSaved }: { order: Order; onSaved: (patch: Partial<Order>) => void }) {
+  const { toast } = useToast();
+  const [courier, setCourier] = useState(order.courier_name || '');
+  const [tracking, setTracking] = useState(order.tracking_number || '');
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const patch = { courier_name: courier.trim() || null, tracking_number: tracking.trim() || null };
+    const { error } = await supabase.from('orders').update(patch).eq('id', order.id);
+    if (error) { toast(error.message, 'error'); return; }
+    toast('Courier details saved');
+    onSaved(patch);
+  };
+
+  return (
+    <form onSubmit={save} className="mt-6 grid gap-2 border-t border-ink-800 pt-6 sm:grid-cols-[1fr_1fr_auto]">
+      <input value={courier} onChange={(e) => setCourier(e.target.value)} maxLength={60} placeholder="Courier name" aria-label="Courier name" className="input-luxe" />
+      <input value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={80} placeholder="Tracking number" aria-label="Tracking number" className="input-luxe" />
+      <button type="submit" className="btn-outline">Save</button>
+    </form>
+  );
+}
+
+function AdminNote({ orderId }: { orderId: string }) {
+  const { toast } = useToast();
+  const [note, setNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.from('order_admin_notes').select('note').eq('order_id', orderId).maybeSingle()
+      .then(({ data, error }) => { if (!error) setNote(data?.note ?? ''); });
+  }, [orderId]);
+
+  const save = async () => {
+    const { error } = await supabase.from('order_admin_notes')
+      .upsert({ order_id: orderId, note: (note ?? '').trim(), updated_at: new Date().toISOString() });
+    toast(error ? error.message : 'Note saved', error ? 'error' : undefined);
+  };
+
+  // Stays disabled until the saved note has loaded, so it cannot be overwritten blank.
+  return (
+    <div className="mt-6 border-t border-ink-800 pt-6">
+      <label className="text-xs uppercase tracking-wide-sm text-gold" htmlFor="admin-note">Private admin note</label>
+      <textarea id="admin-note" rows={3} maxLength={2000} value={note ?? ''} disabled={note === null} onChange={(e) => setNote(e.target.value)} className="input-luxe mt-2 w-full" />
+      <button onClick={save} disabled={note === null} className="btn-outline mt-2 disabled:opacity-50">Save note</button>
+    </div>
+  );
+}
+
 function StatusHistory({ orderId, status }: { orderId: string; status: OrderStatus }) {
-  const [rows, setRows] = useState<{ id: number; new_status: OrderStatus; created_at: string }[]>([]);
+  const [rows, setRows] = useState<{ id: number; new_status: OrderStatus; created_at: string; changed_by: string | null }[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
     setRows([]);
-    supabase.from('order_status_history').select('id, new_status, created_at').eq('order_id', orderId).order('id')
-      .then(({ data }) => { if (live) setRows(data ?? []); });
+    (async () => {
+      const { data } = await supabase.from('order_status_history').select('id, new_status, created_at, changed_by').eq('order_id', orderId).order('id');
+      const ids = [...new Set((data ?? []).map((r) => r.changed_by).filter(Boolean))];
+      const { data: people } = ids.length ? await supabase.from('profiles').select('id, full_name').in('id', ids) : { data: [] };
+      if (!live) return;
+      setRows(data ?? []);
+      setNames(Object.fromEntries((people ?? []).map((p) => [p.id, p.full_name || 'Admin'])));
+    })();
     return () => { live = false; };
   }, [orderId, status]);
 
@@ -612,7 +727,7 @@ function StatusHistory({ orderId, status }: { orderId: string; status: OrderStat
       <ul className="mt-2 space-y-1 text-sm">
         {rows.map((r) => (
           <li key={r.id} className="flex justify-between gap-4">
-            <span className="text-white">{ORDER_STATUS_LABELS[r.new_status]}</span>
+            <span className="text-white">{ORDER_STATUS_LABELS[r.new_status]}{r.changed_by && names[r.changed_by] && <span className="text-ink-500"> by {names[r.changed_by]}</span>}</span>
             <span className="text-ink-500">{formatDateTime(r.created_at)}</span>
           </li>
         ))}

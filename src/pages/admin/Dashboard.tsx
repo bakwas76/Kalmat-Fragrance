@@ -1,191 +1,176 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  DollarSign, Package, Users, ShoppingBag, TrendingUp, AlertTriangle,
-  ArrowRight, Star, Clock,
-} from 'lucide-react';
+import { Package, ShoppingBag, AlertTriangle, ArrowRight, Star, Clock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import type { Order, Product, Profile } from '@/types';
+import type { Order, Product } from '@/types';
 import { formatPrice, formatDate } from '@/lib/format';
-import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from '@/lib/constants';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS, ALL_ORDER_STATUSES } from '@/lib/constants';
+import { salesTotal, salesSeries, bestSellers, periodStart, type Period } from '@/lib/adminStats';
+import { fetchAll } from '@/lib/fetchAll';
 
 interface DashboardData {
-  revenue: number;
-  orderCount: number;
-  productCount: number;
-  userCount: number;
-  recentOrders: Order[];
-  lowStock: Product[];
-  pendingOrders: number;
-  deliveredOrders: number;
-  recentUsers: Profile[];
-  totalReviews: number;
-  avgRating: number;
-  pendingReviews: number;
-  approvedReviews: number;
+  orders: Order[];
+  products: Product[];
+  customers: number;
+  reviews: { rating: number; status: string }[];
+}
+
+const RANGES: { period: Period; label: string; count: number; format: Intl.DateTimeFormatOptions }[] = [
+  { period: 'day', label: 'Daily', count: 14, format: { day: 'numeric', month: 'short' } },
+  { period: 'week', label: 'Weekly', count: 12, format: { day: 'numeric', month: 'short' } },
+  { period: 'month', label: 'Monthly', count: 12, format: { month: 'short', year: '2-digit' } },
+];
+
+const card = 'border border-ink-800 bg-black-card p-6';
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className={card}>
+      <p className="font-serif text-2xl text-white">{value}</p>
+      <p className="mt-1 text-xs uppercase tracking-wide-sm text-ink-500">{label}</p>
+    </div>
+  );
+}
+
+function Bar({ label, value, share }: { label: string; value: string; share: number }) {
+  return (
+    <li>
+      <div className="flex justify-between gap-4 text-sm"><span className="text-ink-300">{label}</span><span className="text-white">{value}</span></div>
+      <div className="mt-1 h-1.5 bg-ink-800"><div className="h-full bg-gold" style={{ width: `${share * 100}%` }} /></div>
+    </li>
+  );
 }
 
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [range, setRange] = useState(RANGES[0]);
 
   useEffect(() => {
     (async () => {
-      const [orders, products, users, recentOrders, reviews] = await Promise.all([
-        supabase.from('orders').select('*'),
-        supabase.from('products').select('*'),
-        supabase.from('profiles').select('*'),
-        supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(5),
-        supabase.from('product_reviews').select('rating, status'),
-      ]);
-
-      const allOrders = (orders.data as Order[]) || [];
-      const allProducts = (products.data as Product[]) || [];
-      const allUsers = (users.data as Profile[]) || [];
-      const allReviews = (reviews.data as Array<{ rating: number; status: string }>) || [];
-      const approvedReviews = allReviews.filter((r) => r.status === 'approved');
-
-      setData({
-        revenue: allOrders.filter((o) => o.order_status !== 'cancelled' && o.order_status !== 'declined' && o.order_status !== 'refund' && o.order_status !== 'refunded').reduce((s, o) => s + Number(o.total), 0),
-        orderCount: allOrders.length,
-        productCount: allProducts.length,
-        userCount: allUsers.length,
-        recentOrders: (recentOrders.data as Order[]) || [],
-        lowStock: allProducts.filter((p) => p.stock <= 10).sort((a, b) => a.stock - b.stock).slice(0, 5),
-        pendingOrders: allOrders.filter((o) => o.order_status === 'pending' || o.order_status === 'confirmed').length,
-        deliveredOrders: allOrders.filter((o) => o.order_status === 'delivered').length,
-        recentUsers: allUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5),
-        totalReviews: allReviews.length,
-        avgRating: approvedReviews.length > 0 ? approvedReviews.reduce((s, r) => s + r.rating, 0) / approvedReviews.length : 0,
-        pendingReviews: allReviews.filter((r) => r.status === 'pending').length,
-        approvedReviews: approvedReviews.length,
-      });
-      setLoading(false);
+      try {
+        const [orders, products, users, reviews] = await Promise.all([
+          fetchAll<Order>('orders'),
+          fetchAll<Product>('products'),
+          supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('is_admin', false),
+          supabase.from('product_reviews').select('rating, status'),
+        ]);
+        if (users.error || reviews.error) throw users.error || reviews.error;
+        setData({ orders, products, customers: users.count ?? 0, reviews: reviews.data ?? [] });
+      } catch (e) {
+        setError((e as { message?: string }).message || 'Something went wrong');
+      }
     })();
   }, []);
 
-  if (loading || !data) {
+  if (error) return <p role="alert" className="text-sm text-rose-400">Could not load the dashboard: {error}</p>;
+  if (!data) {
     return <div className="grid h-64 place-items-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-ink-700 border-t-gold" /></div>;
   }
 
-  const stats = [
-    { label: 'Total Revenue', value: formatPrice(data.revenue), Icon: DollarSign, color: 'text-gold' },
-    { label: 'Total Orders', value: data.orderCount, Icon: ShoppingBag, color: 'text-sky-400' },
-    { label: 'Pending Orders', value: data.pendingOrders, Icon: Clock, color: 'text-amber-400' },
-    { label: 'Delivered Orders', value: data.deliveredOrders, Icon: Package, color: 'text-emerald-400' },
-  ];
-  const last7 = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    const dayOrders = data.recentOrders.length > 0 ? [] : [];
-    return { label: d.toLocaleDateString('en-US', { weekday: 'short' }), value: dayOrders.length };
-  });
-  const allOrdersForGraph = data.recentOrders;
-  const maxVal = Math.max(1, ...last7.map((d) => d.value));
+  const { orders, products } = data;
+  const since = (period: Period) => {
+    const start = periodStart(new Date(), period);
+    return formatPrice(salesTotal(orders.filter((o) => new Date(o.created_at) >= start)));
+  };
+  const count = (...statuses: string[]) => orders.filter((o) => statuses.includes(o.order_status)).length;
+  const pending = count('pending', 'confirmed');
+  const lowStock = products.filter((p) => p.stock <= 10).sort((a, b) => a.stock - b.stock);
+  const approved = data.reviews.filter((r) => r.status === 'approved');
+  const pendingReviews = data.reviews.filter((r) => r.status === 'pending').length;
+  const avgRating = approved.length ? approved.reduce((s, r) => s + r.rating, 0) / approved.length : 0;
+
+  const series = salesSeries(orders, range.period, range.count);
+  const maxSales = Math.max(1, ...series.map((p) => p.sales));
+  const inRange = orders.filter((o) => new Date(o.created_at) >= series[0].start);
+  const top = bestSellers(inRange);
+  const view = range.label.toLowerCase();
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="font-serif text-3xl text-white">Dashboard</h1>
-        <p className="mt-2 text-sm text-ink-400">Overview of your store's performance.</p>
+        <p className="mt-2 text-sm text-ink-400">Sales leave out cancelled, declined and refunded orders.</p>
       </div>
 
-      {/* Stats grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className="border border-ink-800 bg-black-card p-6"
-          >
-            <div className="flex items-center justify-between">
-              <s.Icon className={`h-8 w-8 ${s.color}`} />
-              <TrendingUp className="h-4 w-4 text-ink-600" />
-            </div>
-            <p className="mt-4 font-serif text-3xl text-white">{s.value}</p>
-            <p className="mt-1 text-xs uppercase tracking-wide-sm text-ink-500">{s.label}</p>
-          </motion.div>
-        ))}
+        <Stat label="Sales today" value={since('day')} />
+        <Stat label="Sales this week" value={since('week')} />
+        <Stat label="Sales this month" value={since('month')} />
+        <Stat label="All-time sales" value={formatPrice(salesTotal(orders))} />
+        <Stat label="Total orders" value={orders.length} />
+        <Stat label="Pending orders" value={pending} />
+        <Stat label="Delivered orders" value={count('delivered')} />
+        <Stat label="Cancelled orders" value={count('cancelled')} />
+        <Stat label="Customer accounts" value={data.customers} />
+        <Stat label="Products" value={products.length} />
+        <Stat label="Low stock" value={lowStock.length} />
+        <Stat label={`Rating (${approved.length} reviews)`} value={avgRating.toFixed(1)} />
       </div>
 
-      {/* Alerts */}
-      {(data.pendingOrders > 0 || data.lowStock.length > 0 || data.pendingReviews > 0) && (
+      {(pending > 0 || lowStock.length > 0 || pendingReviews > 0) && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.pendingOrders > 0 && (
-            <Link to="/admin/orders" className="flex items-center gap-4 border border-amber-500/30 bg-amber-500/5 p-5 transition-colors hover:bg-amber-500/10">
-              <Clock className="h-8 w-8 text-amber-400" />
-              <div>
-                <p className="text-sm font-medium text-white">{data.pendingOrders} order{data.pendingOrders !== 1 ? 's' : ''} need attention</p>
-                <p className="text-xs text-ink-400">Review and update status</p>
-              </div>
+          {[
+            { n: pending, to: '/admin/orders', Icon: Clock, text: 'Orders needing attention' },
+            { n: pendingReviews, to: '/admin/reviews?status=pending', Icon: Star, text: 'Reviews waiting for approval' },
+            { n: lowStock.length, to: '/admin/inventory', Icon: AlertTriangle, text: 'Products low on stock' },
+          ].filter((a) => a.n > 0).map((a) => (
+            <Link key={a.to} to={a.to} className="flex items-center gap-4 border border-amber-500/30 bg-amber-500/5 p-5 transition-colors hover:bg-amber-500/10">
+              <a.Icon className="h-8 w-8 text-amber-400" />
+              <p className="text-sm font-medium text-white">{a.text}: {a.n}</p>
             </Link>
-          )}
-          {data.pendingReviews > 0 && (
-            <Link to="/admin/reviews?status=pending" className="flex items-center gap-4 border border-amber-500/30 bg-amber-500/5 p-5 transition-colors hover:bg-amber-500/10">
-              <Star className="h-8 w-8 text-amber-400" />
-              <div>
-                <p className="text-sm font-medium text-white">{data.pendingReviews} review{data.pendingReviews !== 1 ? 's' : ''} pending approval</p>
-                <p className="text-xs text-ink-400">Approve or reject customer reviews</p>
-              </div>
-            </Link>
-          )}
-          {data.lowStock.length > 0 && (
-            <Link to="/admin/inventory" className="flex items-center gap-4 border border-rose-500/30 bg-rose-500/5 p-5 transition-colors hover:bg-rose-500/10">
-              <AlertTriangle className="h-8 w-8 text-rose-400" />
-              <div>
-                <p className="text-sm font-medium text-white">{data.lowStock.length} product{data.lowStock.length !== 1 ? 's' : ''} low on stock</p>
-                <p className="text-xs text-ink-400">Review inventory levels</p>
-              </div>
-            </Link>
-          )}
+          ))}
         </div>
       )}
 
-      {/* Review stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: 'Total Reviews', value: data.totalReviews, Icon: Star, color: 'text-gold' },
-          { label: 'Average Rating', value: data.avgRating.toFixed(1), Icon: Star, color: 'text-gold' },
-          { label: 'Pending Reviews', value: data.pendingReviews, Icon: Clock, color: 'text-amber-400' },
-          { label: 'Approved Reviews', value: data.approvedReviews, Icon: Star, color: 'text-emerald-400' },
-        ].map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className="border border-ink-800 bg-black-card p-6"
-          >
-            <div className="flex items-center justify-between">
-              <s.Icon className={`h-8 w-8 ${s.color}`} />
-            </div>
-            <p className="mt-4 font-serif text-3xl text-white">{s.value}</p>
-            <p className="mt-1 text-xs uppercase tracking-wide-sm text-ink-500">{s.label}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Revenue graph (simple) */}
-      <div className="border border-ink-800 bg-black-card p-6">
-        <h2 className="mb-6 font-serif text-xl text-white">Recent Activity</h2>
-        {allOrdersForGraph.length === 0 ? (
-          <p className="py-8 text-center text-sm text-ink-500">No orders yet. Once orders come in, activity will appear here.</p>
-        ) : (
-          <div className="flex items-end justify-between gap-2" style={{ height: 200 }}>
-            {last7.map((d, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-2">
-                <div
-                  className="w-full bg-gradient-to-t from-gold-dark to-gold transition-all duration-500"
-                  style={{ height: `${(d.value / maxVal) * 100}%`, minHeight: d.value > 0 ? '8px' : '2px' }}
-                />
-                <span className="text-[10px] text-ink-500">{d.label}</span>
-              </div>
+      <div className={card}>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-xl text-white">Sales</h2>
+          <div className="flex gap-2">
+            {RANGES.map((r) => (
+              <button key={r.period} onClick={() => setRange(r)} aria-pressed={r === range}
+                className={`border px-3 py-1.5 text-xs ${r === range ? 'border-gold bg-gold/10 text-gold' : 'border-ink-700 text-ink-400'}`}>
+                {r.label}
+              </button>
             ))}
           </div>
+        </div>
+        {inRange.length === 0 ? (
+          <p className="py-8 text-center text-sm text-ink-500">No orders in this period.</p>
+        ) : (
+          <div className="flex items-stretch gap-1.5" style={{ height: 220 }}>
+            {series.map((p) => {
+              const label = p.start.toLocaleDateString('en-GB', range.format);
+              const summary = `${label}: ${formatPrice(p.sales)}, ${p.orders} orders`;
+              return (
+                <div key={label} title={summary} role="img" aria-label={summary} className="flex min-w-0 flex-1 flex-col justify-end gap-2">
+                  <div className="bg-gradient-to-t from-gold-dark to-gold" style={{ height: `${(p.sales / maxSales) * 85}%`, minHeight: p.sales ? 4 : 1 }} />
+                  <span className="truncate text-center text-[10px] text-ink-500">{label}</span>
+                </div>
+              );
+            })}
+          </div>
         )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className={card}>
+          <h2 className="mb-4 font-serif text-xl text-white">Best sellers ({view} view)</h2>
+          {top.length === 0 ? <p className="py-6 text-center text-sm text-ink-500">Nothing sold in this period.</p> : (
+            <ul className="space-y-3">
+              {top.map((t) => <Bar key={t.name} label={t.name} value={`${t.quantity} sold · ${formatPrice(t.amount)}`} share={t.quantity / top[0].quantity} />)}
+            </ul>
+          )}
+        </div>
+        <div className={card}>
+          <h2 className="mb-4 font-serif text-xl text-white">Orders by status ({view} view)</h2>
+          {inRange.length === 0 ? <p className="py-6 text-center text-sm text-ink-500">No orders in this period.</p> : (
+            <ul className="space-y-3">
+              {ALL_ORDER_STATUSES.map((s) => ({ s, n: inRange.filter((o) => o.order_status === s).length })).filter((x) => x.n > 0)
+                .map((x) => <Bar key={x.s} label={ORDER_STATUS_LABELS[x.s]} value={String(x.n)} share={x.n / inRange.length} />)}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -195,11 +180,11 @@ export default function AdminDashboard() {
             <h2 className="font-serif text-xl text-white">Recent Orders</h2>
             <Link to="/admin/orders" className="text-xs text-gold hover:text-gold-light">View All →</Link>
           </div>
-          {data.recentOrders.length === 0 ? (
+          {orders.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-500">No orders yet.</p>
           ) : (
             <div className="space-y-3">
-              {data.recentOrders.map((o) => (
+              {orders.slice(0, 5).map((o) => (
                 <div key={o.id} className="flex items-center justify-between border-b border-ink-800 pb-3 last:border-0">
                   <div>
                     <p className="text-sm font-medium text-white">{o.order_number}</p>
@@ -223,11 +208,11 @@ export default function AdminDashboard() {
             <h2 className="font-serif text-xl text-white">Low Stock Alerts</h2>
             <Link to="/admin/inventory" className="text-xs text-gold hover:text-gold-light">View All →</Link>
           </div>
-          {data.lowStock.length === 0 ? (
+          {lowStock.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-500">All products well stocked.</p>
           ) : (
             <div className="space-y-3">
-              {data.lowStock.map((p) => (
+              {lowStock.slice(0, 5).map((p) => (
                 <div key={p.id} className="flex items-center justify-between border-b border-ink-800 pb-3 last:border-0">
                   <div>
                     <p className="text-sm font-medium text-white">{p.name}</p>

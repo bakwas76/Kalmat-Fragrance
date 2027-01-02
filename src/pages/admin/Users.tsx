@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck, Search, Mail, Phone, Calendar } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatPrice } from '@/lib/format';
+import { fetchAll } from '@/lib/fetchAll';
+import { customerTotals, type StatOrder } from '@/lib/adminStats';
 import { useToast } from '@/contexts/ToastContext';
 
 export default function AdminUsers() {
@@ -10,6 +12,7 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [totals, setTotals] = useState<ReturnType<typeof customerTotals>>(new Map());
 
   const load = async () => {
     setLoading(true);
@@ -23,7 +26,12 @@ export default function AdminUsers() {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    fetchAll<StatOrder>('orders', 'user_id, total, order_status, created_at')
+      .then((orders) => setTotals(customerTotals(orders)))
+      .catch((e) => toast(`Could not load order totals: ${e.message}`, 'error'));
+  }, [toast]);
 
   const toggleAdmin = async (u: Profile) => {
     const { error } = await supabase.from('profiles').update({ is_admin: !u.is_admin }).eq('id', u.id);
@@ -34,6 +42,7 @@ export default function AdminUsers() {
 
   const filtered = users.filter((u) =>
     (u.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (u.phone || '').includes(search) ||
     (u.id).toLowerCase().includes(search.toLowerCase())
   );
 
@@ -46,7 +55,7 @@ export default function AdminUsers() {
 
       <div className="relative max-w-md">
         <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500" />
-        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name..." className="input-luxe pl-10" />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or phone..." className="input-luxe pl-10" />
       </div>
 
       <div className="overflow-x-auto border border-ink-800 bg-black-card">
@@ -56,15 +65,17 @@ export default function AdminUsers() {
               <th className="p-4">User</th>
               <th className="p-4">Phone</th>
               <th className="p-4">Joined</th>
+              <th className="p-4">Orders</th>
+              <th className="p-4">Spent</th>
               <th className="p-4">Role</th>
               <th className="p-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={5} className="p-8 text-center text-ink-500">Loading...</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-ink-500">Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={5} className="p-8 text-center text-ink-500">No users found</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-ink-500">No users found</td></tr>
             ) : (
               filtered.map((u) => (
                 <tr key={u.id} className="border-b border-ink-800/60 last:border-0 hover:bg-black-soft">
@@ -81,6 +92,8 @@ export default function AdminUsers() {
                   </td>
                   <td className="p-4 text-ink-300"><span className="flex items-center gap-1"><Phone size={12} />{u.phone || '—'}</span></td>
                   <td className="p-4 text-ink-300"><span className="flex items-center gap-1"><Calendar size={12} />{formatDate(u.created_at)}</span></td>
+                  <td className="p-4 text-ink-300">{totals.get(u.id)?.orders ?? 0}</td>
+                  <td className="whitespace-nowrap p-4 text-ink-300">{formatPrice(totals.get(u.id)?.spent ?? 0)}</td>
                   <td className="p-4">
                     {u.is_admin ? (
                       <span className="badge border border-gold/30 bg-gold/15 text-gold"><ShieldCheck size={11} /> Admin</span>

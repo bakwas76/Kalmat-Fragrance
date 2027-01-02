@@ -143,6 +143,7 @@ export default function Collections() {
         .from('products')
         .select('*')
         .eq('collection_id', activeCollection.id)
+        .eq('is_visible', true)
         .order('featured', { ascending: false });
 
       if (isMounted) {

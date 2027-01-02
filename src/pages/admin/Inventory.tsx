@@ -3,6 +3,7 @@ import { AlertTriangle, Package, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Product, ProductVariant } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
+import { formatDateTime } from '@/lib/format';
 import ImagePlaceholder from '@/components/ImagePlaceholder';
 
 interface ProductWithVariants extends Product {
@@ -15,9 +16,12 @@ export default function AdminInventory() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState<string | null>(null);
+  const [moves, setMoves] = useState<{ id: number; variant_id: string | null; change: number; stock_after: number; order_number: string | null; created_at: string }[]>([]);
 
   const load = async () => {
     setLoading(true);
+    supabase.from('stock_movements').select('*').order('id', { ascending: false }).limit(30)
+      .then(({ data }) => setMoves(data ?? []));
     const { data: prods } = await supabase.from('products').select('*').order('name', { ascending: true });
     const productList = (prods as Product[]) || [];
     if (productList.length === 0) {
@@ -46,9 +50,12 @@ export default function AdminInventory() {
     const newStock = editing[variantId];
     if (newStock === undefined || newStock < 0) return;
     setSaving(variantId);
-    const { error } = await supabase.from('product_variants').update({ stock: newStock }).eq('id', variantId);
+    // Save only if nobody (an order, say) changed the stock since this page loaded it.
+    const seen = products.flatMap((p) => p.variants).find((v) => v.id === variantId)!.stock;
+    const { data, error } = await supabase.from('product_variants').update({ stock: newStock }).eq('id', variantId).eq('stock', seen).select('id');
     setSaving(null);
     if (error) { toast(error.message, 'error'); return; }
+    if (!data.length) { toast('Stock changed in the meantime. Check the new number and save again.', 'error'); load(); return; }
     toast('Variant stock updated');
     setEditing((prev) => { const next = { ...prev }; delete next[variantId]; return next; });
     load();
@@ -158,6 +165,23 @@ export default function AdminInventory() {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="border border-ink-800 bg-black-card p-5">
+        <h2 className="text-xs uppercase tracking-wide-sm text-gold">Recent stock changes</h2>
+        {moves.length === 0 && <p className="mt-3 text-sm text-ink-400">No changes yet.</p>}
+        <ul className="mt-3 space-y-2 text-sm">
+          {moves.map((m) => {
+            const row = allVariants.find((x) => x.variant.id === m.variant_id);
+            return (
+              <li key={m.id} className="flex flex-wrap justify-between gap-x-4 border-b border-ink-800/60 pb-2">
+                <span className="text-white">{row ? `${row.product.name} (${row.variant.size_label})` : 'Removed item'}</span>
+                <span className={m.change < 0 ? 'text-rose-400' : 'text-ink-200'}>{m.change > 0 ? '+' : ''}{m.change} → {m.stock_after}</span>
+                <span className="text-ink-500">{m.order_number ?? 'Manual edit'} · {formatDateTime(m.created_at)}</span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );

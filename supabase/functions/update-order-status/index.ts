@@ -51,6 +51,12 @@ const STATUS_CONTENT: Record<string, StatusContent> = {
       "Your order has been packed with care and is ready to be handed over for delivery.",
     accent: "#6366f1",
   },
+  shipped: {
+    subject: "Your order has been shipped",
+    heading: "Order Shipped",
+    message: "Your order has been handed to the courier and is on its way to you.",
+    accent: "#06b6d4",
+  },
   out_for_delivery: {
     subject: "Your order is out for delivery",
     heading: "Out for Delivery",
@@ -79,7 +85,13 @@ const STATUS_CONTENT: Record<string, StatusContent> = {
       "Unfortunately your order has been declined. Please contact us if you'd like more information or wish to place a new order.",
     accent: "#ef4444",
   },
-  refund: {
+  refund_requested: {
+    subject: "Your refund request is being reviewed",
+    heading: "Refund Requested",
+    message: "We have recorded a refund request for your order. We will contact you once it has been reviewed.",
+    accent: "#ca8a04",
+  },
+  refunded: {
     subject: "Your order has been refunded",
     heading: "Order Refunded",
     message:
@@ -144,7 +156,9 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const html = buildStatusEmailHtml(order, content);
+    // The name is typed by the customer and goes into HTML.
+    const safeName = String(order.customer_name).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const html = buildStatusEmailHtml({ ...order, customer_name: safeName }, content);
 
     let emailSent = false;
     let emailError: string | null = null;

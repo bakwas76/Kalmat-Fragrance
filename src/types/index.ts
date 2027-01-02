@@ -124,10 +124,13 @@ export type OrderStatus =
   | 'confirmed'
   | 'processing'
   | 'packed'
+  | 'shipped'
   | 'out_for_delivery'
   | 'delivered'
   | 'cancelled'
   | 'declined'
+  | 'refund_requested'
+  | 'refunded'
   | 'refund';
 
 export type PaymentMethod = 'cod' | 'manual';

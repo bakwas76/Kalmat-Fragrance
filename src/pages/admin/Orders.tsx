@@ -27,6 +27,7 @@ const QUICK_FILTERS: { label: string; value: string }[] = [
   { label: 'Delivered', value: 'delivered' },
   { label: 'Cancelled', value: 'cancelled' },
   { label: 'Declined', value: 'declined' },
+  { label: 'Refund Requested', value: 'refund_requested' },
 ];
 
 interface InvoiceableOrder extends Order {
@@ -103,53 +104,7 @@ const updateStatus = async (id: string, status: OrderStatus) => {
       return;
     }
 
-    const previousStatus = currentOrder.order_status;
-
-    // Stock sirf pehli dafa "processing" par jane par minus hoga
-    // New orders already took their stock at checkout; only older ones (null) still need it here.
-    const shouldDeductStock =
-      currentOrder.stock_deducted == null &&
-      status === 'processing' &&
-      previousStatus !== 'processing' &&
-      previousStatus !== 'packed' &&
-      previousStatus !== 'shipped' &&
-      previousStatus !== 'out_for_delivery' &&
-      previousStatus !== 'delivered';
-
-    if (shouldDeductStock) {
-      for (const item of currentOrder.items) {
-        if (!item.variant_id) continue;
-
-        const { data: variant, error: variantError } = await supabase
-          .from('product_variants')
-          .select('id, stock')
-          .eq('id', item.variant_id)
-          .single();
-
-        if (variantError || !variant) {
-          throw new Error(
-            `Variant not found for ${item.name} (${item.variant_label || `${item.volume_ml}ml`})`
-          );
-        }
-
-        const newStock = Math.max(
-          0,
-          Number(variant.stock) - Number(item.quantity)
-        );
-
-        const { error: stockError } = await supabase
-          .from('product_variants')
-          .update({ stock: newStock })
-          .eq('id', item.variant_id);
-
-        if (stockError) {
-          throw new Error(
-            `Stock update failed for ${item.name}: ${stockError.message}`
-          );
-        }
-      }
-    }
-
+    // Stock is handled by the database (taken at checkout, returned on cancel/refund).
     // Order status update
     const { error } = await supabase
       .from('orders')
@@ -186,10 +141,8 @@ const updateStatus = async (id: string, status: OrderStatus) => {
         }
       });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Something went wrong';
+    // Supabase errors are plain objects with a message.
+    const message = (error as { message?: string })?.message || 'Something went wrong';
 
     toast(message, 'error');
   } finally {
@@ -528,6 +481,8 @@ const updateStatus = async (id: string, status: OrderStatus) => {
                   </div>
                 </div>
 
+                <StatusHistory orderId={viewing.id} status={viewing.order_status} />
+
                 {/* Courier tracking link */}
                 <div className="mt-6 border-t border-ink-800 pt-6">
                   <p className="text-xs uppercase tracking-wide-sm text-gold">Courier Tracking Link (TCS, Leopard, etc.)</p>
@@ -636,6 +591,32 @@ function CourierLinkForm({ order, onSaved }: { order: Order; onSaved: (url: stri
         {saving ? <Loader2 size={13} className="animate-spin" /> : <Package size={13} />}
         {order.courier_tracking_url ? 'Update & Notify' : 'Save & Notify'}
       </button>
+    </div>
+  );
+}
+
+function StatusHistory({ orderId, status }: { orderId: string; status: OrderStatus }) {
+  const [rows, setRows] = useState<{ id: number; new_status: OrderStatus; created_at: string }[]>([]);
+  useEffect(() => {
+    let live = true;
+    setRows([]);
+    supabase.from('order_status_history').select('id, new_status, created_at').eq('order_id', orderId).order('id')
+      .then(({ data }) => { if (live) setRows(data ?? []); });
+    return () => { live = false; };
+  }, [orderId, status]);
+
+  return (
+    <div className="mt-6 border-t border-ink-800 pt-6">
+      <p className="text-xs uppercase tracking-wide-sm text-gold">Status History</p>
+      {rows.length === 0 && <p className="mt-2 text-sm text-ink-400">No changes recorded for this order.</p>}
+      <ul className="mt-2 space-y-1 text-sm">
+        {rows.map((r) => (
+          <li key={r.id} className="flex justify-between gap-4">
+            <span className="text-white">{ORDER_STATUS_LABELS[r.new_status]}</span>
+            <span className="text-ink-500">{formatDateTime(r.created_at)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

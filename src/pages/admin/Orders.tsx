@@ -17,6 +17,7 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import { fetchAll } from '@/lib/fetchAll';
 import { toCsv } from '@/lib/adminStats';
+import OrderNotifications from '@/components/admin/OrderNotifications';
 
 type SortKey = 'newest' | 'oldest' | 'highest' | 'lowest';
 
@@ -93,6 +94,14 @@ export default function AdminOrders() {
     };
   }, [load]);
 
+// The change is already saved; a mail problem is reported but does not undo it.
+const emailCustomer = async (id: string, type: string) => {
+  const { data, error } = await supabase.functions.invoke('update-order-status', {
+    body: { order_id: id, type },
+  });
+  if (error || data?.email_error) toast(`Saved, but the email failed: ${data?.email_error || error?.message}`, 'error');
+};
+
 const updateStatus = async (id: string, status: OrderStatus) => {
   setUpdatingId(id);
 
@@ -131,15 +140,7 @@ const updateStatus = async (id: string, status: OrderStatus) => {
     }
 
     // Notify the customer by email about the status change (fire-and-forget)
-    supabase.functions
-      .invoke('update-order-status', {
-        body: { order_id: id, new_status: status },
-      })
-      .then(({ error: fnError }) => {
-        if (fnError) {
-          console.error('[Admin Orders] Failed to send status email:', fnError.message);
-        }
-      });
+    emailCustomer(id, status);
   } catch (error) {
     // Supabase errors are plain objects with a message.
     const message = (error as { message?: string })?.message || 'Something went wrong';
@@ -156,6 +157,7 @@ const updateStatus = async (id: string, status: OrderStatus) => {
     toast(`Payment status updated to ${PAYMENT_STATUS_LABELS[status] || status}`);
     setOrders((prev) => prev.map((o) => o.id === id ? { ...o, payment_status: status as Order['payment_status'] } : o));
     if (viewing?.id === id) setViewing({ ...viewing, payment_status: status as Order['payment_status'] });
+    if (['verified', 'rejected', 'paid', 'failed', 'refunded'].includes(status)) emailCustomer(id, 'payment_update');
   };
 
   const copyText = useCallback((text: string, label: string) => {
@@ -540,6 +542,8 @@ const updateStatus = async (id: string, status: OrderStatus) => {
 
                 <AdminNote key={`note-${viewing.id}`} orderId={viewing.id} />
 
+                <OrderNotifications key={`notify-${viewing.id}`} order={viewing} />
+
                 {/* Courier tracking link */}
                 <div className="mt-6 border-t border-ink-800 pt-6">
                   <p className="text-xs uppercase tracking-wide-sm text-gold">Courier Tracking Link (TCS, Leopard, etc.)</p>
@@ -621,7 +625,7 @@ function CourierLinkForm({ order, onSaved }: { order: Order; onSaved: (url: stri
     }
 
     setSaving(true);
-    const { error } = await supabase.functions.invoke('send-tracking-link', {
+    const { data, error } = await supabase.functions.invoke('send-tracking-link', {
       body: { order_id: order.id, tracking_url: trimmed },
     });
     setSaving(false);
@@ -631,7 +635,8 @@ function CourierLinkForm({ order, onSaved }: { order: Order; onSaved: (url: stri
       return;
     }
 
-    toast('Tracking link saved and emailed to customer');
+    if (data?.email_sent) toast('Tracking link saved and emailed to customer');
+    else toast(`Tracking link saved, but no email was sent${data?.email_error ? `: ${data.email_error}` : ''}`, 'error');
     onSaved(trimmed);
   };
 

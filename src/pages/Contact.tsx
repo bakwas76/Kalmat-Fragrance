@@ -9,6 +9,7 @@ import { Mail, MapPin, Phone, MessageCircle, Send, Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/contexts/ToastContext';
 import { BRAND } from '@/lib/constants';
+import { useStoreSettings } from '@/lib/storeSettings';
 import Seo from '@/components/Seo';
 
 interface ContactForm { name: string; email: string; phone: string; subject: string; message: string; }
@@ -69,6 +70,7 @@ export const CONTACT_ORGANIZATION_SCHEMA = {
 };
 
 export default function Contact() {
+  const settings = useStoreSettings();
   const { toast } = useToast();
   const { register, handleSubmit, reset, formState: { errors } } = useForm<ContactForm>();
   const [busy, setBusy] = useState(false);
@@ -138,11 +140,11 @@ export default function Contact() {
               <p className="kx-label mb-4 text-center">The Maison</p>
               <div className="space-y-5">
                 <InfoRow Icon={MapPin} label="Address" value={BRAND.address} />
-                <InfoRow Icon={Phone} label="Phone" value={BRAND.phone} href={`tel:${BRAND.phone}`} />
-                <InfoRow Icon={Mail} label="Email" value={BRAND.email} href={`mailto:${BRAND.email}`} />
+                <InfoRow Icon={Phone} label="Phone" value={settings.support_phone} href={`tel:${settings.support_phone}`} />
+                <InfoRow Icon={Mail} label="Email" value={settings.support_email} href={`mailto:${settings.support_email}`} />
               </div>
             </div>
-            <a href={BRAND.whatsapp ? `https://wa.me/${BRAND.whatsapp}` : '#'} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 border border-success/30 bg-success/5 p-7 transition-colors hover:bg-success/10">
+            <a href={settings.whatsapp_number ? `https://wa.me/${settings.whatsapp_number}` : '#'} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 border border-success/30 bg-success/5 p-7 transition-colors hover:bg-success/10">
               <MessageCircle className="h-6 w-6 text-success" strokeWidth={1.3} />
               <div><p className="text-sm font-medium text-charcoal">Chat on WhatsApp</p><p className="text-xs text-ink-mute">Fastest way to reach our concierge</p></div>
             </a>

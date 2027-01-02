@@ -1,14 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { Resend } from "npm:resend";
-console.log("RESEND EXISTS:", !!Deno.env.get("RESEND_API_KEY"));
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-
-if (!RESEND_API_KEY) {
-  throw new Error("RESEND_API_KEY is missing");
-}
-
-const resend = new Resend(RESEND_API_KEY);
+import { notify } from "../_shared/notify.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,7 +8,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
 };
 
-const ADMIN_EMAIL = "idpes5504@gmail.com";
 const BRAND_NAME = "Kalmat Fragrance";
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -112,7 +103,6 @@ Deno.serve(async (req: Request) => {
     if (body.pdf_base64 && (!body.pdf_base64.startsWith("JVBERi") || body.pdf_base64.length > 2_000_000)) {
       body.pdf_base64 = undefined;
     }
-    const html = escapeStrings({ ...body, pdf_base64: undefined });
 
     // ---- 2. Build WhatsApp message ----
     const itemList = body.items
@@ -133,45 +123,9 @@ Deno.serve(async (req: Request) => {
       `Payment: ${body.payment_method === "cod" ? "Cash on Delivery" : PAYMENT_LABELS[body.payment_method] || body.payment_method}${body.payment_receipt_url ? " (Receipt attached)" : ""}\n\n` +
       `Shipping Address:\n${(body.shipping_address as { address_line?: string }).address_line || ""}, ${(body.shipping_address as { city?: string }).city || ""}`;
 
-    // ---- 3. Send emails using Resend ----
-    let ownerEmailSent = false;
-    let customerEmailSent = false;
-
-    try {
-      if (body.pdf_base64) {
-        await resend.emails.send({
-          from: "orders@kalmatfragrance.store",
-          to: "idpes5504@gmail.com",
-          subject: `New Order Received - Order #${body.order_number}`,
-          html: buildOwnerEmailHtml(html),
-          attachments: [
-            {
-              filename: `invoice-${body.order_number}.pdf`,
-              content: body.pdf_base64,
-            },
-          ],
-        });
-
-        ownerEmailSent = true;
-
-        await resend.emails.send({
-          from: "orders@kalmatfragrance.store",
-          to: body.email,
-          subject: `Order Confirmation - Order #${body.order_number}`,
-          html: buildCustomerEmailHtml(html),
-          attachments: [
-            {
-              filename: `invoice-${body.order_number}.pdf`,
-              content: body.pdf_base64,
-            },
-          ],
-        });
-
-        customerEmailSent = true;
-      }
-    } catch (err) {
-      console.error("RESEND_ERROR:", err instanceof Error ? err.message : String(err));
-    }
+    // ---- 3. Emails. The order is already saved, so a mail problem never fails it. ----
+    const owner = await notify(supabase, order, "admin_new_order", body.pdf_base64);
+    const customer = await notify(supabase, order, "order_confirmation", body.pdf_base64);
 
     // ---- 4. Send WhatsApp Business API notification to admin ----
     if (WHATSAPP_TOKEN && WHATSAPP_PHONE_NUMBER_ID) {
@@ -222,164 +176,11 @@ Deno.serve(async (req: Request) => {
       order,
       whatsapp_text: whatsappText,
       whatsapp_url: `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
-      owner_email_sent: ownerEmailSent,
-      customer_email_sent: customerEmailSent,
+      owner_email_sent: owner.sent,
+      customer_email_sent: customer.sent,
     });
   } catch (err) {
     console.error("FUNCTION ERROR:", err instanceof Error ? err.message : String(err));
     return json(500, { error: "Failed to create order. Please try again." });
   }
 });
-
-// Customer text goes into email HTML, so escape every string.
-function escapeStrings<T>(value: T): T {
-  if (typeof value === "string") {
-    return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as T;
-  }
-  if (Array.isArray(value)) return value.map(escapeStrings) as T;
-  if (value && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, escapeStrings(v)])) as T;
-  }
-  return value;
-}
-
-// ---- Email HTML templates ----
-
-function buildOwnerEmailHtml(body: PlaceOrderBody): string {
-  const itemsRows = body.items
-    .map(
-      (i) =>
-        `<tr><td style="padding:10px 0;border-bottom:1px solid #eee">${i.name} (${i.volume_ml}ml)</td><td style="padding:10px 0;border-bottom:1px solid #eee;text-align:center">${i.quantity}</td><td style="padding:10px 0;border-bottom:1px solid #eee;text-align:right">Rs ${(i.price * i.quantity).toLocaleString('en-PK')}</td></tr>`,
-    )
-    .join("");
-
-  return `
-  <div style="background:#0F0F0F;padding:20px">
-    <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
-      <div style="background:#0F0F0F;color:#C9A227;padding:24px;text-align:center">
-        <h1 style="margin:0;font-size:24px;font-family:Georgia,serif">${BRAND_NAME}</h1>
-        <p style="margin:4px 0 0;color:#999;font-size:12px">New Order Received</p>
-      </div>
-      <div style="padding:24px">
-        <h2 style="color:#333;font-family:Georgia,serif">Order #${body.order_number}</h2>
-        <p style="color:#666;font-size:14px;margin-bottom:20px">
-          A new order has been placed. The PDF invoice is attached for printing.
-        </p>
-        <table style="width:100%;font-size:13px;color:#333;border-collapse:collapse">
-          <tr style="background:#f5f5f5">
-            <th style="padding:10px;text-align:left">Item</th>
-            <th style="padding:10px;text-align:center">Qty</th>
-            <th style="padding:10px;text-align:right">Total</th>
-          </tr>
-          ${itemsRows}
-        </table>
-        <div style="margin-top:16px;padding-top:16px;border-top:2px solid #C9A227;font-size:18px;font-weight:bold;color:#0F0F0F;text-align:right">
-          Grand Total: Rs ${body.total.toLocaleString('en-PK')}
-        </div>
-        <div style="margin-top:24px;padding:16px;background:#f9f9f9;border-radius:4px">
-          <p style="margin:0 0 8px;font-weight:bold;color:#333">Customer Details:</p>
-          <p style="margin:0;color:#666;font-size:13px"><strong>Name:</strong> ${body.customer_name}</p>
-          <p style="margin:0;color:#666;font-size:13px"><strong>Email:</strong> ${body.email}</p>
-          <p style="margin:0;color:#666;font-size:13px"><strong>Phone:</strong> ${body.phone}</p>
-          <p style="margin:8px 0 0;color:#666;font-size:13px"><strong>Address:</strong> ${(body.shipping_address as { address_line?: string }).address_line}, ${(body.shipping_address as { city?: string }).city}</p>
-          <p style="margin:4px 0 0;color:#666;font-size:13px"><strong>Payment:</strong> ${PAYMENT_LABELS[body.payment_method] || body.payment_method}${body.payment_receipt_url ? " (Receipt attached)" : ""}</p>
-        </div>
-        <p style="margin-top:24px;color:#999;font-size:11px;text-align:center">
-          Print the attached PDF invoice for your records.
-        </p>
-      </div>
-    </div>
-  </div>`;
-}
-
-function buildCustomerEmailHtml(body: PlaceOrderBody): string {
-  const itemsRows = body.items
-    .map(
-      (i) =>
-        `<tr><td style="padding:12px 0;border-bottom:1px solid #eee">${i.name} <span style="color:#999;font-size:11px">(${i.volume_ml}ml)</span></td><td style="padding:12px 0;border-bottom:1px solid #eee;text-align:center">${i.quantity}</td><td style="padding:12px 0;border-bottom:1px solid #eee;text-align:right">Rs ${(i.price * i.quantity).toLocaleString('en-PK')}</td></tr>`,
-    )
-    .join("");
-
-  const estimatedDelivery = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toLocaleDateString('en-PK', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-
-  return `
-  <div style="background:#0F0F0F;padding:20px">
-    <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
-      <div style="background:#0F0F0F;color:#C9A227;padding:30px;text-align:center">
-        <h1 style="margin:0;font-size:28px;font-family:Georgia,serif">${BRAND_NAME}</h1>
-        <p style="margin:6px 0 0;color:#999;font-size:13px;letter-spacing:2px">THE ART OF LUXURY PERFUMERY</p>
-      </div>
-      <div style="padding:32px">
-        <h2 style="color:#0F0F0F;font-family:Georgia,serif;font-size:22px;margin:0 0 4px">Shukriya, ${body.customer_name}!</h2>
-        <p style="color:#666;font-size:15px;margin:0 0 24px">
-          Thank you for your order. We are delighted to prepare your fragrances with the utmost care.
-        </p>
-
-        <div style="background:#f9f9f9;padding:16px;border-radius:6px;margin-bottom:24px">
-          <p style="margin:0 0 6px;font-size:13px;color:#999">Order Number</p>
-          <p style="margin:0 0 12px;font-size:18px;font-weight:bold;color:#0F0F0F">${body.order_number}</p>
-          <p style="margin:0 0 6px;font-size:13px;color:#999">Estimated Delivery</p>
-          <p style="margin:0;font-size:14px;color:#0F0F0F">${estimatedDelivery}</p>
-          <p style="margin:6px 0 0;font-size:12px;color:#999">Delivery within 3-5 business days in Pakistan</p>
-          <div style="text-align:center;margin-top:24px">
-  <a
-    href="https://www.kalmatfragrance.store/track-order?order=${encodeURIComponent(body.order_number)}&email=${encodeURIComponent(body.email)}"
-    style="display:inline-block;background:#C9A227;color:#0F0F0F;text-decoration:none;padding:14px 28px;border-radius:6px;font-size:14px;font-weight:bold;letter-spacing:1px;"
-  >
-    TRACK YOUR ORDER
-  </a>
-</div>
-        </div>
-
-        <h3 style="color:#0F0F0F;font-family:Georgia,serif;font-size:18px;margin:0 0 12px">Order Summary</h3>
-        <table style="width:100%;font-size:14px;color:#333;border-collapse:collapse">
-          <tr style="background:#f5f5f5">
-            <th style="padding:10px;text-align:left">Item</th>
-            <th style="padding:10px;text-align:center">Qty</th>
-            <th style="padding:10px;text-align:right">Total</th>
-          </tr>
-          ${itemsRows}
-        </table>
-
-        <div style="margin-top:16px;font-size:14px;color:#666">
-          <div style="display:flex;justify-content:space-between;padding:4px 0">
-            <span>Subtotal</span><span>Rs ${body.subtotal.toLocaleString('en-PK')}</span>
-          </div>
-          ${body.discount > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#2e7d32"><span>Discount</span><span>-Rs ${body.discount.toLocaleString('en-PK')}</span></div>` : ""}
-          <div style="display:flex;justify-content:space-between;padding:4px 0">
-            <span>Shipping</span><span>${body.shipping_cost === 0 ? "Free" : `Rs ${body.shipping_cost.toLocaleString('en-PK')}`}</span>
-          </div>
-        </div>
-        <div style="margin-top:12px;padding-top:12px;border-top:2px solid #C9A227;font-size:20px;font-weight:bold;color:#0F0F0F;display:flex;justify-content:space-between">
-          <span>Grand Total</span><span>Rs ${body.total.toLocaleString('en-PK')}</span>
-        </div>
-
-        <div style="margin-top:24px;padding:16px;background:#f9f9f9;border-radius:6px">
-          <p style="margin:0 0 6px;font-weight:bold;color:#333;font-size:13px">Delivery Address:</p>
-          <p style="margin:0;color:#666;font-size:13px">${body.customer_name}</p>
-          <p style="margin:0;color:#666;font-size:13px">${(body.shipping_address as { address_line?: string }).address_line}</p>
-          <p style="margin:0;color:#666;font-size:13px">${(body.shipping_address as { city?: string }).city}, ${(body.shipping_address as { postal_code?: string }).postal_code || ""}</p>
-          <p style="margin:0;color:#666;font-size:13px">${body.phone}</p>
-        </div>
-
-        <div style="margin-top:24px;padding:20px;background:#0F0F0F;color:#C9A227;border-radius:6px;text-align:center">
-          <p style="margin:0;font-size:14px">Your PDF invoice is attached to this email.</p>
-          <p style="margin:6px 0 0;font-size:12px;color:#999">Keep it for your records or track your order on our website.</p>
-        </div>
-
-        <div style="margin-top:24px;text-align:center">
-        <p style="margin-top:24px;color:#999;font-size:12px;text-align:center">
-          If you have any questions, contact us at ${BRAND_NAME}<br>
-          This is an automated email — please do not reply.
-        </p>
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-

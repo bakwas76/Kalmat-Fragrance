@@ -56,6 +56,7 @@ const AdminInventory = lazy(() => import('@/pages/admin/Inventory'));
 const AdminCollections = lazy(() => import('@/pages/admin/Collections'));
 const AdminAnnouncementBanner = lazy(() => import('@/pages/admin/AnnouncementBanner'));
 const AdminHeroSlider = lazy(() => import('@/pages/admin/HeroSlider'));
+const AdminSettings = lazy(() => import('@/pages/admin/Settings'));
 
 function AnalyticsTracker() {
   const location = useLocation();
@@ -152,6 +153,7 @@ export default function App() {
                     <Route path="inventory" element={<AdminInventory />} />
                     <Route path="announcement-banner" element={<AdminAnnouncementBanner />} />
                     <Route path="hero-slider" element={<AdminHeroSlider />} />
+                    <Route path="settings" element={<AdminSettings />} />
                   </Route>
 
                   <Route path="*" element={<SiteLayout />}>

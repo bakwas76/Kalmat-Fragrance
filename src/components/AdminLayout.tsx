@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard, Package, FolderTree, Tags, ShoppingBag, Users,
-  Mail, Star, AlertTriangle, ClipboardList, ChevronLeft, Menu, X, Megaphone, GalleryHorizontalEnd,
+  Mail, Star, AlertTriangle, ClipboardList, ChevronLeft, Menu, X, Megaphone, GalleryHorizontalEnd, Settings,
 } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { useScrollLock } from '../lib/scroll';
@@ -22,6 +22,7 @@ const ADMIN_NAV = [
   { label: 'Newsletter', to: '/admin/newsletter', icon: Mail },
   { label: 'Announcement Banner', to: '/admin/announcement-banner', icon: Megaphone },
   { label: 'Hero Slider', to: '/admin/hero-slider', icon: GalleryHorizontalEnd },
+  { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
 export default function AdminLayout() {

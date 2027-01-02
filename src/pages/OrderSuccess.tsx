@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Download, MessageCircle, Clock, ArrowRight, Loader2, Package, Check } from 'lucide-react';
 import Seo from '@/components/Seo';
 import { formatPrice, formatDateTime } from '@/lib/format';
+import { loadStoreSettings } from '@/lib/storeSettings';
 
 function WhatsAppIcon({ size = 18, className = '' }: { size?: number; className?: string }) {
   return (
@@ -31,9 +32,7 @@ interface LastOrder {
   orderTime?: string;
 }
 
-const ADMIN_WHATSAPP = '923219247773';
-
-function buildAdminWhatsAppUrl(order: LastOrder): string {
+function buildAdminWhatsAppUrl(order: LastOrder, whatsapp: string): string {
   const paymentLabel = order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Manual Payment';
   const products = (order.items || []).map((i) => `- ${i.name} × ${i.quantity}`).join('\n');
   const orderTime = order.orderTime ? formatDateTime(order.orderTime) : formatDateTime(new Date());
@@ -49,7 +48,7 @@ function buildAdminWhatsAppUrl(order: LastOrder): string {
     `Order Total: ${formatPrice(order.total)}\n\n` +
     `Products:\n${products}\n\n` +
     `Order Date & Time: ${orderTime}`;
-  return `https://wa.me/${ADMIN_WHATSAPP}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`;
 }
 
 export default function OrderSuccess() {
@@ -65,14 +64,19 @@ export default function OrderSuccess() {
     if (!raw) { navigate('/', { replace: true }); return; }
     const parsed = JSON.parse(raw) as LastOrder;
     setOrder(parsed);
-    const url = buildAdminWhatsAppUrl(parsed);
-    setAdminWaUrl(url);
-    const autoKey = `wa_auto_${parsed.orderNumber}`;
-    if (!sessionStorage.getItem(autoKey)) {
-      sessionStorage.setItem(autoKey, '1');
-      const t = setTimeout(() => window.open(url, '_blank', 'noopener,noreferrer'), 1200);
-      return () => clearTimeout(t);
-    }
+    let timer: ReturnType<typeof setTimeout>;
+    let left = false;
+    loadStoreSettings().then(({ whatsapp_number }) => {
+      if (left) return;
+      const url = buildAdminWhatsAppUrl(parsed, whatsapp_number);
+      setAdminWaUrl(url);
+      const autoKey = `wa_auto_${parsed.orderNumber}`;
+      if (!sessionStorage.getItem(autoKey)) {
+        sessionStorage.setItem(autoKey, '1');
+        timer = setTimeout(() => window.open(url, '_blank', 'noopener,noreferrer'), 1200);
+      }
+    });
+    return () => { left = true; clearTimeout(timer); };
   }, [navigate]);
 
   const handleSendWhatsApp = useCallback(() => {

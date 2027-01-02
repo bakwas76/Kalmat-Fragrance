@@ -55,6 +55,7 @@ export interface Product {
   featured: boolean;
   is_new: boolean;
   best_seller: boolean;
+  is_visible?: boolean;
   rating: number;
   reviews_count: number;
   top_notes: string[];
@@ -185,6 +186,8 @@ export interface Order {
   coupon_code: string | null;
   notes: string | null;
   courier_tracking_url: string | null;
+  courier_name?: string | null;
+  tracking_number?: string | null;
   created_at: string;
 }
 

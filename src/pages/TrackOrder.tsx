@@ -353,6 +353,13 @@ export default function TrackOrder() {
                 </div>
               </div>
 
+              {(order.courier_name || order.tracking_number) && (
+                <p className="mt-6 break-words border-t border-line-soft pt-6 text-sm text-ink-soft">
+                  {order.courier_name && <>Courier: {order.courier_name}<br /></>}
+                  {order.tracking_number && <>Tracking number: {order.tracking_number}</>}
+                </p>
+              )}
+
               {/* Courier tracking */}
               {order.courier_tracking_url && (
                 <div className="mt-6 border-t border-line-soft pt-6">

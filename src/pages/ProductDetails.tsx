@@ -113,7 +113,7 @@ useEffect(() => {
   useEffect(() => {
     setLoading(true);
     (async () => {
-      const { data: prod } = await supabase.from('products').select('*').eq('slug', slug).maybeSingle();
+      const { data: prod } = await supabase.from('products').select('*').eq('slug', slug).eq('is_visible', true).maybeSingle();
       if (!prod) { setLoading(false); return; }
       const p = prod as Product;
       setProduct(p);
@@ -123,7 +123,7 @@ useEffect(() => {
         p.category_id ? supabase.from('categories').select('*').eq('id', p.category_id).maybeSingle() : Promise.resolve({ data: null }),
         p.collection_id ? supabase.from('collections').select('*').eq('id', p.collection_id).maybeSingle() : Promise.resolve({ data: null }),
         supabase.from('product_reviews').select('*').eq('product_id', p.id).eq('status', 'approved').order('created_at', { ascending: false }),
-        supabase.from('products').select('*').neq('id', p.id).limit(4),
+        supabase.from('products').select('*').neq('id', p.id).eq('is_visible', true).limit(4),
         supabase.from('product_variants').select('*').eq('product_id', p.id).order('sort_order', { ascending: true }),
         supabase.from('profiles').select('id, full_name, avatar_url'),
         supabase.from('product_images').select('*').eq('product_id', p.id).order('sort_order', { ascending: true }),
@@ -164,7 +164,7 @@ setReviewers(profileMap);
       
       let relProducts = (rel.data as Product[]) || [];
       if (p.category_id) {
-        const { data: catRel } = await supabase.from('products').select('*').eq('category_id', p.category_id).neq('id', p.id).limit(4);
+        const { data: catRel } = await supabase.from('products').select('*').eq('category_id', p.category_id).neq('id', p.id).eq('is_visible', true).limit(4);
         if (catRel && catRel.length > 0) relProducts = catRel as Product[];
       }
       setRelated(relProducts);

@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
 
     const { data, error } = await supabase
       .from("orders")
-      .select("order_number, order_status, created_at, customer_name, email, phone, items, total, shipping_address, courier_tracking_url")
+      .select("order_number, order_status, created_at, customer_name, email, phone, items, total, shipping_address, courier_tracking_url, courier_name, tracking_number")
       .eq("order_number", order_num.toUpperCase())
       .limit(1)
       .maybeSingle();

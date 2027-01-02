@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Plus, Pencil, Trash2, X, Search, AlertCircle, Upload, Image as ImageIcon, ArrowUp, ArrowDown, Star } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Search, AlertCircle, Upload, Image as ImageIcon, ArrowUp, ArrowDown, Star, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import type { Product, Category, Collection, Gender, ProductVariant } from '@/types';
 import { formatPrice, slugify } from '@/lib/format';
@@ -499,6 +499,14 @@ for (let i = 0; i < validVariants.length; i++) {
     load();
   };
 
+  const toggleVisible = async (p: Product) => {
+    const show = p.is_visible === false;
+    const { error } = await supabase.from('products').update({ is_visible: show }).eq('id', p.id);
+    if (error) { toast(error.message, 'error'); return; }
+    toast(show ? 'Visible in the store' : 'Hidden from the store');
+    load();
+  };
+
   const doDelete = async () => {
     if (!confirmDelete) return;
     const { error } = await supabase.from('products').delete().eq('id', confirmDelete.id);
@@ -580,6 +588,7 @@ for (let i = 0; i < validVariants.length; i++) {
                   </td>
                   <td className="p-4">
                     <div className="flex flex-wrap gap-1">
+                      {p.is_visible === false && <span className="badge border border-rose-500/30 bg-rose-500/10 text-rose-300">Hidden</span>}
                       {p.featured && <span className="badge bg-gold/15 text-gold border border-gold/30">Featured</span>}
                       {p.is_new && <span className="badge border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">New</span>}
                       {p.best_seller && <span className="badge border border-ink-700 text-ink-300">Best</span>}
@@ -589,6 +598,9 @@ for (let i = 0; i < validVariants.length; i++) {
                     <div className="flex justify-end gap-2">
                       <button onClick={() => openEdit(p)} className="grid h-8 w-8 place-items-center border border-ink-700 text-ink-300 hover:border-gold hover:text-gold" aria-label="Edit">
                         <Pencil size={14} />
+                      </button>
+                      <button onClick={() => toggleVisible(p)} className="grid h-8 w-8 place-items-center border border-ink-700 text-ink-300 hover:border-gold hover:text-gold" aria-label={p.is_visible === false ? 'Show in store' : 'Hide from store'} title={p.is_visible === false ? 'Show in store' : 'Hide from store'}>
+                        {p.is_visible === false ? <EyeOff size={14} /> : <Eye size={14} />}
                       </button>
                       <button onClick={() => setConfirmDelete(p)} className="grid h-8 w-8 place-items-center border border-ink-700 text-ink-300 hover:border-rose-500 hover:text-rose-400" aria-label="Delete">
                         <Trash2 size={14} />

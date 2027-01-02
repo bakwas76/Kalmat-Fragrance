@@ -140,7 +140,8 @@ export default function Shop() {
   .select(`
     *,
     variants:product_variants(*)
-  `);
+  `)
+  .eq('is_visible', true);
       if (q) query = query.or(`name.ilike.%${q}%,description.ilike.%${q}%,brand.ilike.%${q}%`);
       if (categorySlug) {
         const cat = categories.find((c) => c.slug === categorySlug);
